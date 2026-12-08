@@ -16,7 +16,8 @@ export async function requireProfile() {
     .eq("id", userId)
     .single<Profile>();
 
-  if (!profile || !profile.active) redirect("/login?error=inactive");
+  if (!profile) redirect("/login?error=noprofile");
+  if (!profile.active) redirect("/login?error=inactive");
   return { supabase, profile, email: (claims.claims.email as string | undefined) ?? "" };
 }
 
