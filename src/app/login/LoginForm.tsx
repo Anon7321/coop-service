@@ -18,7 +18,7 @@ export default function LoginForm({ notice }: { notice?: string }) {
         <label className="label" htmlFor="password">รหัสผ่าน</label>
         <input className="input" id="password" name="password" type="password" required autoComplete="current-password" />
       </div>
-      <button className="btn-primary w-full" disabled={pending}>
+      <button className="w-full rounded-full bg-[#14285a] px-6 py-2.5 font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:opacity-50" disabled={pending}>
         {pending ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
       </button>
     </form>
