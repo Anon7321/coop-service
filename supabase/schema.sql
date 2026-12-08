@@ -1,0 +1,226 @@
+-- =============================================================
+-- ระบบบันทึกการให้บริการหลังวางโปรแกรมระบบบัญชีสหกรณ์ครบวงจร
+-- โครงสร้างฐานข้อมูล ระยะที่ 1
+-- รันไฟล์นี้ใน Supabase > SQL Editor ครั้งเดียว
+-- =============================================================
+
+-- ---------- ผู้ใช้ ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '',
+  role text not null default 'staff' check (role in ('staff', 'head', 'admin')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- สร้าง profile อัตโนมัติเมื่อเพิ่มผู้ใช้ใน Supabase Auth
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, full_name)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ตรวจบทบาทของผู้ใช้ปัจจุบัน
+create or replace function public.current_role_is(roles text[])
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and active and role = any(roles)
+  );
+$$;
+
+-- ---------- จังหวัด ----------
+create table if not exists public.provinces (
+  id serial primary key,
+  name text not null unique
+);
+
+insert into public.provinces (name) values
+('กรุงเทพมหานคร'),('กระบี่'),('กาญจนบุรี'),('กาฬสินธุ์'),('กำแพงเพชร'),('ขอนแก่น'),('จันทบุรี'),('ฉะเชิงเทรา'),
+('ชลบุรี'),('ชัยนาท'),('ชัยภูมิ'),('ชุมพร'),('เชียงราย'),('เชียงใหม่'),('ตรัง'),('ตราด'),('ตาก'),('นครนายก'),
+('นครปฐม'),('นครพนม'),('นครราชสีมา'),('นครศรีธรรมราช'),('นครสวรรค์'),('นนทบุรี'),('นราธิวาส'),('น่าน'),
+('บึงกาฬ'),('บุรีรัมย์'),('ปทุมธานี'),('ประจวบคีรีขันธ์'),('ปราจีนบุรี'),('ปัตตานี'),('พระนครศรีอยุธยา'),
+('พะเยา'),('พังงา'),('พัทลุง'),('พิจิตร'),('พิษณุโลก'),('เพชรบุรี'),('เพชรบูรณ์'),('แพร่'),('ภูเก็ต'),
+('มหาสารคาม'),('มุกดาหาร'),('แม่ฮ่องสอน'),('ยโสธร'),('ยะลา'),('ร้อยเอ็ด'),('ระนอง'),('ระยอง'),('ราชบุรี'),
+('ลพบุรี'),('ลำปาง'),('ลำพูน'),('เลย'),('ศรีสะเกษ'),('สกลนคร'),('สงขลา'),('สตูล'),('สมุทรปราการ'),
+('สมุทรสงคราม'),('สมุทรสาคร'),('สระแก้ว'),('สระบุรี'),('สิงห์บุรี'),('สุโขทัย'),('สุพรรณบุรี'),('สุราษฎร์ธานี'),
+('สุรินทร์'),('หนองคาย'),('หนองบัวลำภู'),('อ่างทอง'),('อำนาจเจริญ'),('อุดรธานี'),('อุตรดิตถ์'),('อุทัยธานี'),
+('อุบลราชธานี')
+on conflict (name) do nothing;
+
+-- ---------- สหกรณ์ ----------
+create table if not exists public.cooperatives (
+  id bigserial primary key,
+  code text unique,
+  name text not null,
+  province_id int references public.provinces(id),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists cooperatives_name_province_key
+  on public.cooperatives (name, coalesce(province_id, 0));
+
+-- ---------- ใบงานบริการ ----------
+create table if not exists public.job_counters (
+  fiscal_year int primary key,  -- ปีงบประมาณ พ.ศ.
+  last_no int not null default 0
+);
+
+create table if not exists public.service_tickets (
+  id bigserial primary key,
+  job_code text unique,                 -- รหัสงานในระบบ (ออกอัตโนมัติ)
+  fiscal_year int,
+  ticket_number text,                   -- Ticket Number
+  service_date date not null,           -- วันที่รับบริการ
+  cooperative_id bigint not null references public.cooperatives(id),
+  reporter_name text not null,          -- ผู้แจ้งปัญหา
+  reporter_position text,
+  reporter_phone text,
+  reporter_email text,
+  service_types text[] not null default '{}',     -- ประเภทการบริการ
+  problem_causes text[] not null default '{}',    -- วิเคราะห์ปัญหา
+  problem_cause_other text,
+  programs jsonb not null default '[]',           -- [{"program": "...", "version": "..."}]
+  program_other text,
+  service_actions text[] not null default '{}',   -- การให้บริการ
+  service_action_other text,
+  channels text[] not null default '{}',          -- ช่องทางการให้บริการ
+  channel_other text,
+  backup_date date,                     -- สำรองข้อมูลวันที่
+  problem_detail text not null,         -- ปัญหาที่แจ้ง
+  advice_detail text,                   -- คำแนะนำ/แนวทางแก้ไข
+  result_type text check (result_type in ('notified', 'done_staff', 'done_dev')), -- สรุปผล
+  result_note text,                     -- ข้อความประกอบ (กรณีแจ้งสตส.)
+  result_date date,
+  total_days int generated always as (result_date - service_date) stored, -- รวมระยะเวลาดำเนินการ (วัน)
+  status text not null default 'in_progress'
+    check (status in ('draft', 'in_progress', 'submitted', 'closed')),
+  created_by uuid not null default auth.uid() references public.profiles(id),
+  approved_by uuid references public.profiles(id),
+  approved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists service_tickets_service_date_idx on public.service_tickets (service_date desc);
+create index if not exists service_tickets_coop_idx on public.service_tickets (cooperative_id);
+
+-- ออกรหัสงานตามปีงบประมาณ (1 ต.ค. - 30 ก.ย.) เช่น SRV-2570-0001
+create or replace function public.assign_job_code()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  fy int;
+  next_no int;
+begin
+  fy := extract(year from new.service_date)::int + 543
+        + case when extract(month from new.service_date) >= 10 then 1 else 0 end;
+  insert into public.job_counters (fiscal_year, last_no) values (fy, 1)
+  on conflict (fiscal_year) do update set last_no = job_counters.last_no + 1
+  returning last_no into next_no;
+  new.fiscal_year := fy;
+  new.job_code := 'SRV-' || fy || '-' || lpad(next_no::text, 4, '0');
+  return new;
+end;
+$$;
+
+drop trigger if exists service_tickets_job_code on public.service_tickets;
+create trigger service_tickets_job_code
+  before insert on public.service_tickets
+  for each row execute function public.assign_job_code();
+
+create or replace function public.touch_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists service_tickets_touch on public.service_tickets;
+create trigger service_tickets_touch
+  before update on public.service_tickets
+  for each row execute function public.touch_updated_at();
+
+-- ---------- ไฟล์แนบ ----------
+create table if not exists public.attachments (
+  id bigserial primary key,
+  ticket_id bigint not null references public.service_tickets(id) on delete cascade,
+  file_name text not null,
+  file_path text not null,
+  uploaded_by uuid not null default auth.uid() references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+insert into storage.buckets (id, name, public)
+values ('attachments', 'attachments', false)
+on conflict (id) do nothing;
+
+-- ---------- สิทธิ์การเข้าถึง (Row Level Security) ----------
+alter table public.profiles enable row level security;
+alter table public.provinces enable row level security;
+alter table public.cooperatives enable row level security;
+alter table public.job_counters enable row level security;
+alter table public.service_tickets enable row level security;
+alter table public.attachments enable row level security;
+
+-- ผู้ใช้ที่ active ทุกคนอ่านข้อมูลได้
+drop policy if exists "read profiles" on public.profiles;
+create policy "read profiles" on public.profiles for select to authenticated using (true);
+drop policy if exists "admin manage profiles" on public.profiles;
+create policy "admin manage profiles" on public.profiles for update to authenticated
+  using (public.current_role_is(array['admin'])) with check (public.current_role_is(array['admin']));
+
+drop policy if exists "read provinces" on public.provinces;
+create policy "read provinces" on public.provinces for select to authenticated using (true);
+
+drop policy if exists "read cooperatives" on public.cooperatives;
+create policy "read cooperatives" on public.cooperatives for select to authenticated
+  using (public.current_role_is(array['staff','head','admin']));
+drop policy if exists "admin write cooperatives" on public.cooperatives;
+create policy "admin write cooperatives" on public.cooperatives for all to authenticated
+  using (public.current_role_is(array['admin'])) with check (public.current_role_is(array['admin']));
+
+drop policy if exists "read tickets" on public.service_tickets;
+create policy "read tickets" on public.service_tickets for select to authenticated
+  using (public.current_role_is(array['staff','head','admin']));
+drop policy if exists "insert own tickets" on public.service_tickets;
+create policy "insert own tickets" on public.service_tickets for insert to authenticated
+  with check (created_by = auth.uid() and public.current_role_is(array['staff','head','admin']));
+-- เจ้าของใบงานแก้ได้จนกว่าจะปิดงาน หัวหน้าและผู้ดูแลแก้ได้เสมอ
+drop policy if exists "update tickets" on public.service_tickets;
+create policy "update tickets" on public.service_tickets for update to authenticated
+  using (
+    (created_by = auth.uid() and status <> 'closed' and public.current_role_is(array['staff','head','admin']))
+    or public.current_role_is(array['head','admin'])
+  );
+drop policy if exists "admin delete tickets" on public.service_tickets;
+create policy "admin delete tickets" on public.service_tickets for delete to authenticated
+  using (public.current_role_is(array['admin']));
+
+drop policy if exists "read attachments" on public.attachments;
+create policy "read attachments" on public.attachments for select to authenticated
+  using (public.current_role_is(array['staff','head','admin']));
+drop policy if exists "insert attachments" on public.attachments;
+create policy "insert attachments" on public.attachments for insert to authenticated
+  with check (uploaded_by = auth.uid() and public.current_role_is(array['staff','head','admin']));
+drop policy if exists "delete attachments" on public.attachments;
+create policy "delete attachments" on public.attachments for delete to authenticated
+  using (uploaded_by = auth.uid() or public.current_role_is(array['admin']));
+
+drop policy if exists "read attachment files" on storage.objects;
+create policy "read attachment files" on storage.objects for select to authenticated
+  using (bucket_id = 'attachments' and public.current_role_is(array['staff','head','admin']));
+drop policy if exists "upload attachment files" on storage.objects;
+create policy "upload attachment files" on storage.objects for insert to authenticated
+  with check (bucket_id = 'attachments' and public.current_role_is(array['staff','head','admin']));
+drop policy if exists "delete attachment files" on storage.objects;
+create policy "delete attachment files" on storage.objects for delete to authenticated
+  using (bucket_id = 'attachments' and (owner = auth.uid() or public.current_role_is(array['admin'])));

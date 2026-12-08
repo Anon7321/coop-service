@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ระบบบันทึกการให้บริการหลังวางโปรแกรมระบบบัญชีสหกรณ์ครบวงจร (ระยะที่ 1)
 
-## Getting Started
+เว็บสำหรับบันทึกใบงานแทนแบบฟอร์มกระดาษ สร้างด้วย Next.js และ Supabase (PostgreSQL)
 
-First, run the development server:
+## สิ่งที่ทำได้ในระยะที่ 1
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน แยกบทบาท เจ้าหน้าที่ / หัวหน้ากลุ่ม / ผู้ดูแลระบบ
+- บันทึกและแก้ไขใบงานครบทุกช่องตามฟอร์มกระดาษ
+- ออกรหัสงานอัตโนมัติตามปีงบประมาณ เช่น SRV-2570-0001 (เริ่มนับใหม่ทุก 1 ต.ค.)
+- คำนวณ "รวมระยะเวลาดำเนินการ" จากวันที่รับบริการถึงวันที่สรุปผลให้อัตโนมัติ
+- รายการใบงาน ค้นหาและกรองตามวันที่ จังหวัด และผลการดำเนินการ
+- แนบไฟล์ในใบงาน
+- พิมพ์หรือบันทึกเป็น PDF ในหน้าตาเดียวกับฟอร์มกระดาษ
+- ผู้ดูแลระบบนำเข้ารายชื่อสหกรณ์จากไฟล์ Excel (.xlsx) หรือ CSV
+
+ระยะถัดไป: ส่งหัวหน้ารับทราบและแจ้งเตือนทางอีเมล (ระยะที่ 2), รายงานสรุปและนำเข้าข้อมูลเก่าจาก PDF (ระยะที่ 3)
+
+## วิธีติดตั้ง (ใช้แพ็กเกจฟรีทั้งหมด)
+
+### 1. สร้างฐานข้อมูลบน Supabase
+
+1. สมัครที่ https://supabase.com แล้วกด New project (เลือก Region: Southeast Asia (Singapore))
+2. เข้าเมนู SQL Editor วางเนื้อหาไฟล์ `supabase/schema.sql` ทั้งไฟล์ แล้วกด Run
+3. เข้าเมนู Authentication > Sign In / Providers ปิด "Allow new users to sign up" เพื่อไม่ให้คนนอกสมัครเอง
+4. เข้าเมนู Authentication > Users กด Add user > Create new user ใส่อีเมลและรหัสผ่านของผู้ใช้ทั้ง 6 คน (ติ๊ก Auto Confirm User)
+5. กลับไปที่ SQL Editor ตั้งชื่อและบทบาท (แก้อีเมลและชื่อให้ตรง):
+
+```sql
+update profiles set full_name = 'ชื่อ นามสกุล', role = 'admin'
+where id = (select id from auth.users where email = 'admin@example.com');
+
+update profiles set full_name = 'ชื่อหัวหน้า', role = 'head'
+where id = (select id from auth.users where email = 'head@example.com');
+
+update profiles set full_name = 'ชื่อเจ้าหน้าที่'
+where id = (select id from auth.users where email = 'staff1@example.com');
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+บทบาท: `staff` = เจ้าหน้าที่, `head` = หัวหน้ากลุ่มเทคโนโลยีสารสนเทศ, `admin` = ผู้ดูแลระบบ (นำเข้ารายชื่อสหกรณ์ได้)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+6. เข้าเมนู Project Settings > API Keys คัดลอก Project URL และ Publishable key ไว้ใช้ในขั้นตอนที่ 2
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. วางเว็บบน Vercel
 
-## Learn More
+1. อัปโหลดโค้ดนี้ขึ้น GitHub (repository แบบ private)
+2. สมัครที่ https://vercel.com ด้วยบัญชี GitHub แล้วกด Add New > Project เลือก repository นี้
+3. ในหัวข้อ Environment Variables ใส่
+   - `NEXT_PUBLIC_SUPABASE_URL` = Project URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = Publishable key
+4. กด Deploy รอประมาณ 1 ถึง 2 นาที จะได้ลิงก์เว็บ เช่น `https://coop-service.vercel.app`
+5. กลับไปที่ Supabase > Authentication > URL Configuration ใส่ลิงก์เว็บในช่อง Site URL
 
-To learn more about Next.js, take a look at the following resources:
+### 3. เริ่มใช้งาน
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. ผู้ดูแลระบบเข้าเว็บ ไปที่เมนู "ทะเบียนสหกรณ์" แล้วนำเข้าไฟล์รายชื่อสหกรณ์
+   (แถวแรกเป็นหัวตาราง มีคอลัมน์ "ชื่อสหกรณ์" และ "จังหวัด" มี "รหัส" ด้วยก็ได้)
+2. เจ้าหน้าที่เริ่มบันทึกใบงานที่เมนู "บันทึกใบงานใหม่"
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## ข้อควรรู้เรื่องแพ็กเกจฟรี
 
-## Deploy on Vercel
+- Supabase แบบฟรีจะหยุดโปรเจกต์ถ้าไม่มีการใช้งานเกิน 7 วัน เข้า Supabase แล้วกด Restore เพื่อเปิดใหม่
+- แบบฟรีไม่มีการสำรองข้อมูลอัตโนมัติ ควรสำรองเองเป็นระยะ (Supabase > Database > Backups หรือใช้ `pg_dump`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## พัฒนาบนเครื่อง
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+cp .env.example .env.local   # แล้วใส่ค่าจาก Supabase
+npm install
+npm run dev                   # เปิด http://localhost:3000
+```
+
+## โครงสร้างไฟล์หลัก
+
+| ไฟล์ | หน้าที่ |
+| --- | --- |
+| `supabase/schema.sql` | ตาราง สิทธิ์ (RLS) และการออกรหัสงาน |
+| `src/lib/constants.ts` | ตัวเลือกทั้งหมดตามฟอร์มกระดาษ แก้ที่นี่ถ้าต้องการเพิ่มตัวเลือก |
+| `src/components/TicketForm.tsx` | ฟอร์มบันทึก/แก้ไขใบงาน |
+| `src/app/(app)/tickets` | รายการ รายละเอียด และการบันทึกใบงาน |
+| `src/app/print/[id]` | หน้าพิมพ์ฟอร์ม |
+| `src/app/(app)/admin/cooperatives` | ทะเบียนสหกรณ์และการนำเข้า |
