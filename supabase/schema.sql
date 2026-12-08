@@ -224,3 +224,8 @@ create policy "upload attachment files" on storage.objects for insert to authent
 drop policy if exists "delete attachment files" on storage.objects;
 create policy "delete attachment files" on storage.objects for delete to authenticated
   using (bucket_id = 'attachments' and (owner = auth.uid() or public.current_role_is(array['admin'])));
+
+-- ---------- สร้าง profile ให้ผู้ใช้ที่มีอยู่ก่อนรันไฟล์นี้ ----------
+insert into public.profiles (id, full_name)
+select id, split_part(email, '@', 1) from auth.users
+on conflict (id) do nothing;
