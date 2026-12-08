@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { ROLE_LABELS, thaiDate } from "@/lib/constants";
 import { setUser } from "./actions";
@@ -16,7 +17,7 @@ export default async function UsersPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">จัดการผู้ใช้</h1>
       <p className="text-sm text-slate-600">
-        เปลี่ยนบทบาทเป็นเจ้าหน้าที่หรือหัวหน้ากลุ่ม และปิดบัญชีคนที่ไม่ใช้งานแล้วได้ที่นี่ ผู้ดูแลระบบมีได้คนเดียว
+        กดที่ชื่อเพื่อแก้ข้อมูลส่วนตัวหรือตั้งรหัสผ่านใหม่ เปลี่ยนบทบาทและปิดบัญชีได้ที่นี่ ผู้ดูแลระบบมีได้คนเดียว
         การเพิ่มผู้ใช้ใหม่ทำใน Supabase &gt; Authentication &gt; Users &gt; Add user แล้วผู้ใช้จะมาแสดงที่นี่เป็นเจ้าหน้าที่
       </p>
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">โหลดรายชื่อไม่สำเร็จ: {error.message}</p>}
@@ -34,7 +35,7 @@ export default async function UsersPage() {
             {data?.map((u) => (
               <tr key={u.id} className="border-t border-slate-100">
                 <td className="px-3 py-2">
-                  <div className="font-medium">{u.full_name}</div>
+                  <Link href={`/admin/users/${u.id}`} className="font-medium text-blue-700 hover:underline">{u.full_name}</Link>
                   <div className="text-xs text-slate-500">{[u.position, u.phone].filter(Boolean).join(" · ")}</div>
                 </td>
                 <td className="px-3 py-2">{u.email}</td>
