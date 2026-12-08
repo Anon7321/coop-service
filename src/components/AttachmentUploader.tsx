@@ -40,7 +40,7 @@ export default function AttachmentUploader({ ticketId }: { ticketId: number }) {
 
   return (
     <div className="no-print">
-      <label className="btn-secondary cursor-pointer">
+      <label className="btn cursor-pointer bg-yellow-400 text-slate-900 hover:bg-yellow-500">
         {busy ? "กำลังอัปโหลด..." : "แนบไฟล์"}
         <input type="file" multiple className="hidden" onChange={onChange} disabled={busy} />
       </label>

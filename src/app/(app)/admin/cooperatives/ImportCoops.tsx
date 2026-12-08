@@ -109,7 +109,7 @@ export default function ImportCoops() {
         ถ้าไม่มีหัวตาราง ระบบจะอ่านคอลัมน์ A เป็นชื่อ B จังหวัด C รหัส D พื้นที่สำนักงาน
         สหกรณ์ที่มีอยู่แล้วจะไม่ถูกเพิ่มซ้ำ แต่จะอัปเดตพื้นที่สำนักงานให้ถ้าไฟล์ระบุมา
       </p>
-      <input type="file" accept=".xlsx,.csv" onChange={onFile} className="text-sm" />
+      <input type="file" accept=".xlsx,.csv" onChange={onFile} className="text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:font-medium file:text-slate-900 hover:file:bg-yellow-500" />
       {error && <p className="text-sm text-red-700">{error}</p>}
       {rows && (
         <div className="space-y-2">
