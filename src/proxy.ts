@@ -4,6 +4,19 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 // ต่ออายุ session ของ Supabase และพาผู้ที่ยังไม่เข้าสู่ระบบไปหน้า login
 export async function proxy(request: NextRequest) {
+  // โหมดปิดปรับปรุง: ตั้ง MAINTENANCE_MODE=1 ใน Vercel แล้ว Redeploy
+  const maintenance = process.env.MAINTENANCE_MODE === "1";
+  const onMaintenancePage = request.nextUrl.pathname === "/maintenance";
+  if (maintenance && !onMaintenancePage) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/maintenance";
+    url.search = "";
+    return NextResponse.rewrite(url, { status: 503 });
+  }
+  if (!maintenance && onMaintenancePage) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
