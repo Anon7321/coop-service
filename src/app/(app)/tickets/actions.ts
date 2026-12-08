@@ -95,3 +95,18 @@ export async function deleteAttachment(fd: FormData) {
   }
   revalidatePath(`/tickets/${ticketId}`);
 }
+
+export async function deleteTicket(fd: FormData) {
+  const { supabase, profile } = await requireProfile();
+  if (profile.role !== "admin") throw new Error("เฉพาะผู้ดูแลระบบเท่านั้นที่ลบใบงานได้");
+  const id = Number(fd.get("id"));
+
+  // ลบไฟล์แนบออกจากที่เก็บไฟล์ก่อน (แถวในตาราง attachments จะถูกลบตามใบงานอัตโนมัติ)
+  const { data: files } = await supabase.from("attachments").select("file_path").eq("ticket_id", id);
+  if (files?.length) await supabase.storage.from("attachments").remove(files.map((f) => f.file_path));
+
+  const { error } = await supabase.from("service_tickets").delete().eq("id", id);
+  if (error) throw new Error("ลบใบงานไม่สำเร็จ: " + error.message);
+  revalidatePath("/tickets");
+  redirect("/tickets");
+}

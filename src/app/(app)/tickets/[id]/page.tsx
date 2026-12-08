@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AttachmentUploader from "@/components/AttachmentUploader";
+import DeleteTicketButton from "@/components/DeleteTicketButton";
 import { requireProfile } from "@/lib/auth";
 import { RESULT_TYPES, STATUS_LABELS, thaiDate, type Ticket } from "@/lib/constants";
 import { deleteAttachment } from "../actions";
@@ -51,6 +52,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
         <div className="ml-auto flex gap-2">
           {canEdit && <Link href={`/tickets/${t.id}/edit`} className="btn-secondary">แก้ไข</Link>}
           <Link href={`/print/${t.id}`} target="_blank" className="btn-primary">พิมพ์ / บันทึก PDF</Link>
+          {profile.role === "admin" && <DeleteTicketButton id={t.id} jobCode={t.job_code} />}
         </div>
       </div>
 
