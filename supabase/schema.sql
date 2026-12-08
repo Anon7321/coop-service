@@ -100,7 +100,7 @@ create table if not exists public.service_tickets (
   result_type text check (result_type in ('notified', 'done_staff', 'done_dev')), -- สรุปผล
   result_note text,                     -- ข้อความประกอบ (กรณีแจ้งสตส.)
   result_date date,
-  total_days int generated always as (result_date - service_date) stored, -- รวมระยะเวลาดำเนินการ (วัน)
+  total_days int generated always as (result_date - service_date + 1) stored, -- รวมระยะเวลาดำเนินการ (วัน) เสร็จวันเดียวกัน = 1 วัน
   status text not null default 'in_progress'
     check (status in ('draft', 'in_progress', 'submitted', 'closed')),
   created_by uuid not null default auth.uid() references public.profiles(id),
