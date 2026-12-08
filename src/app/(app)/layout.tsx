@@ -14,7 +14,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/tickets" className="hover:text-blue-700">ใบงานทั้งหมด</Link>
             <Link href="/tickets/new" className="hover:text-blue-700">บันทึกใบงานใหม่</Link>
             {profile.role === "admin" && (
-              <Link href="/admin/cooperatives" className="hover:text-blue-700">ทะเบียนสหกรณ์</Link>
+              <>
+                <Link href="/admin/cooperatives" className="hover:text-blue-700">ทะเบียนสหกรณ์</Link>
+                <Link href="/admin/users" className="hover:text-blue-700">จัดการผู้ใช้</Link>
+              </>
             )}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
