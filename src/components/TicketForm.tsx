@@ -12,7 +12,7 @@ import {
 } from "@/lib/constants";
 import { saveTicket } from "@/app/(app)/tickets/actions";
 
-export type CoopOption = { id: number; name: string; province: string | null };
+export type CoopOption = { id: number; name: string; province: string | null; office?: string | null };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -115,6 +115,7 @@ export default function TicketForm({ ticket, coops }: { ticket?: Ticket; coops: 
           <div>
             <label className="label">จังหวัด</label>
             <input className="input bg-slate-100" value={selectedCoop?.province ?? ""} disabled />
+            {selectedCoop?.office && <p className="mt-1 text-xs text-slate-500">พื้นที่: {selectedCoop.office}</p>}
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-4">

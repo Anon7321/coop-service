@@ -7,7 +7,7 @@ import { RESULT_TYPES, STATUS_LABELS, thaiDate, type Ticket } from "@/lib/consta
 import { deleteAttachment } from "../actions";
 
 type Detail = Ticket & {
-  cooperatives: { name: string; provinces: { name: string } | null } | null;
+  cooperatives: { name: string; office: string | null; provinces: { name: string } | null } | null;
   creator: { full_name: string } | null;
 };
 
@@ -27,7 +27,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
   const { supabase, profile } = await requireProfile();
   const { data: t } = await supabase
     .from("service_tickets")
-    .select("*, cooperatives(name, provinces(name)), creator:profiles!service_tickets_created_by_fkey(full_name)")
+    .select("*, cooperatives(name, office, provinces(name)), creator:profiles!service_tickets_created_by_fkey(full_name)")
     .eq("id", Number(id))
     .single<Detail>();
   if (!t) notFound();
@@ -61,6 +61,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
         <Row label="Ticket Number">{t.ticket_number}</Row>
         <Row label="สหกรณ์">{t.cooperatives?.name}</Row>
         <Row label="จังหวัด">{t.cooperatives?.provinces?.name}</Row>
+        <Row label="พื้นที่สำนักงานที่รับผิดชอบ">{t.cooperatives?.office}</Row>
         <Row label="ผู้แจ้งปัญหา">
           {[t.reporter_name, t.reporter_position && `ตำแหน่ง ${t.reporter_position}`, t.reporter_phone && `โทร ${t.reporter_phone}`, t.reporter_email]
             .filter(Boolean)

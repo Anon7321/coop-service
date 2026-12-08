@@ -317,3 +317,6 @@ grant execute on function public.admin_set_user(uuid, text, boolean) to authenti
 
 -- บังคับให้มีผู้ดูแลระบบได้ไม่เกิน 1 คน
 create unique index if not exists profiles_single_admin on public.profiles ((true)) where role = 'admin';
+-- เพิ่ม "พื้นที่สำนักงานที่รับผิดชอบ" ให้ทะเบียนสหกรณ์
+alter table public.cooperatives add column if not exists office text;
+create index if not exists cooperatives_office_idx on public.cooperatives (office);

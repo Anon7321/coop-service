@@ -43,12 +43,14 @@ function toCoopRows(table: string[][]): CoopRow[] {
   let nameCol = find("ชื่อสหกรณ์", "ชื่อ", "name");
   const provCol = find("จังหวัด", "province");
   const codeCol = find("รหัส", "เลขทะเบียน", "code");
+  const officeCol = find("พื้นที่", "สำนักงาน", "office");
   const hasHeader = nameCol >= 0 || provCol >= 0;
   if (nameCol < 0) nameCol = 0;
   return table.slice(hasHeader ? 1 : 0).map((r) => ({
     name: r[nameCol] ?? "",
     province: provCol >= 0 ? r[provCol] ?? "" : hasHeader ? "" : r[1] ?? "",
     code: codeCol >= 0 ? r[codeCol] ?? "" : hasHeader ? "" : r[2] ?? "",
+    office: officeCol >= 0 ? r[officeCol] ?? "" : hasHeader ? "" : r[3] ?? "",
   }));
 }
 
@@ -81,10 +83,11 @@ export default function ImportCoops() {
   async function onImport() {
     if (!rows) return;
     setBusy(true);
-    const total: ImportResult = { added: 0, skipped: 0, unknownProvince: [] };
+    const total: ImportResult = { added: 0, updated: 0, skipped: 0, unknownProvince: [] };
     for (let i = 0; i < rows.length; i += 2000) {
       const r = await importCoops(rows.slice(i, i + 2000));
       total.added += r.added;
+      total.updated += r.updated;
       total.skipped += r.skipped;
       total.unknownProvince.push(...r.unknownProvince);
       if (r.error) {
@@ -102,8 +105,9 @@ export default function ImportCoops() {
     <div className="card space-y-3">
       <h2 className="font-semibold">นำเข้ารายชื่อสหกรณ์จาก Excel หรือ CSV</h2>
       <p className="text-sm text-slate-600">
-        แถวแรกเป็นหัวตาราง มีคอลัมน์ &quot;ชื่อสหกรณ์&quot; และ &quot;จังหวัด&quot; (มีคอลัมน์ &quot;รหัส&quot; ด้วยก็ได้)
-        ถ้าไม่มีหัวตาราง ระบบจะอ่านคอลัมน์ A เป็นชื่อ B เป็นจังหวัด C เป็นรหัส ชื่อที่มีอยู่แล้วจะถูกข้าม
+        แถวแรกเป็นหัวตาราง มีคอลัมน์ &quot;ชื่อสหกรณ์&quot; และ &quot;จังหวัด&quot; (มีคอลัมน์ &quot;รหัส&quot; และ &quot;พื้นที่สำนักงาน&quot; ด้วยก็ได้)
+        ถ้าไม่มีหัวตาราง ระบบจะอ่านคอลัมน์ A เป็นชื่อ B จังหวัด C รหัส D พื้นที่สำนักงาน
+        สหกรณ์ที่มีอยู่แล้วจะไม่ถูกเพิ่มซ้ำ แต่จะอัปเดตพื้นที่สำนักงานให้ถ้าไฟล์ระบุมา
       </p>
       <input type="file" accept=".xlsx,.csv" onChange={onFile} className="text-sm" />
       {error && <p className="text-sm text-red-700">{error}</p>}
@@ -112,11 +116,11 @@ export default function ImportCoops() {
           <p className="text-sm">พบ {rows.length.toLocaleString()} รายการ ตัวอย่าง 5 แถวแรก:</p>
           <table className="w-full text-sm">
             <thead className="bg-slate-100 text-left">
-              <tr><th className="px-2 py-1">ชื่อสหกรณ์</th><th className="px-2 py-1">จังหวัด</th><th className="px-2 py-1">รหัส</th></tr>
+              <tr><th className="px-2 py-1">ชื่อสหกรณ์</th><th className="px-2 py-1">จังหวัด</th><th className="px-2 py-1">รหัส</th><th className="px-2 py-1">พื้นที่สำนักงาน</th></tr>
             </thead>
             <tbody>
               {rows.slice(0, 5).map((r, i) => (
-                <tr key={i} className="border-t"><td className="px-2 py-1">{r.name}</td><td className="px-2 py-1">{r.province}</td><td className="px-2 py-1">{r.code}</td></tr>
+                <tr key={i} className="border-t"><td className="px-2 py-1">{r.name}</td><td className="px-2 py-1">{r.province}</td><td className="px-2 py-1">{r.code}</td><td className="px-2 py-1">{r.office}</td></tr>
               ))}
             </tbody>
           </table>
@@ -127,7 +131,7 @@ export default function ImportCoops() {
       )}
       {result && (
         <div className={`rounded-md px-3 py-2 text-sm ${result.error ? "bg-red-50 text-red-700" : "bg-green-50 text-green-800"}`}>
-          เพิ่มใหม่ {result.added.toLocaleString()} รายการ, ข้ามเพราะมีอยู่แล้ว {result.skipped.toLocaleString()} รายการ
+          เพิ่มใหม่ {result.added.toLocaleString()} รายการ, อัปเดตพื้นที่ {result.updated.toLocaleString()} รายการ, ข้ามเพราะมีอยู่แล้ว {result.skipped.toLocaleString()} รายการ
           {result.unknownProvince.length > 0 && (
             <div className="mt-1 text-amber-800">ไม่รู้จักชื่อจังหวัด (บันทึกโดยไม่มีจังหวัด): {result.unknownProvince.join(", ")}</div>
           )}
