@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { STATUS_LABELS, thaiDate } from "@/lib/constants";
 import { fetchPeople, namesOf } from "@/lib/people";
+import { applyTicketFilters, prepareSearch } from "@/lib/ticketFilters";
 
 const PAGE_SIZE = 50;
 
@@ -22,7 +23,6 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const { supabase } = await requireProfile();
 
-  const q = (sp.q ?? "").replace(/[,()%*]/g, " ").trim();
   const page = Math.max(1, Number(sp.page) || 1);
 
   const { data: provinces } = await supabase.from("provinces").select("id, name").order("name");
@@ -40,28 +40,13 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
     .order("id", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
-  if (sp.from) query = query.gte("service_date", sp.from);
-  if (sp.to) query = query.lte("service_date", sp.to);
-  if (sp.province) query = query.eq("cooperatives.province_id", Number(sp.province));
-  if (sp.office) query = query.eq("cooperatives.office", sp.office);
-  if (sp.staff) query = query.contains("staff_ids", [sp.staff]);
-  if (sp.status) query = query.eq("status", sp.status);
-  if (sp.result === "open") query = query.is("result_type", null);
-  if (sp.result === "done") query = query.not("result_type", "is", null);
-  if (q) {
-    const { data: coopHits } = await supabase.from("cooperatives").select("id").ilike("name", `%${q}%`).limit(300);
-    const ors = [
-      `job_code.ilike.%${q}%`,
-      `ticket_number.ilike.%${q}%`,
-      `reporter_name.ilike.%${q}%`,
-      `problem_detail.ilike.%${q}%`,
-    ];
-    if (coopHits?.length) ors.push(`cooperative_id.in.(${coopHits.map((c) => c.id).join(",")})`);
-    query = query.or(ors.join(","));
-  }
+  query = applyTicketFilters(query, sp, await prepareSearch(supabase, sp));
 
   const { data, count, error } = await query.returns<Row[]>();
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const filterQs = new URLSearchParams(
+    Object.entries(sp).filter(([k, v]) => v && k !== "page") as [string, string][],
+  ).toString();
   const pageHref = (p: number) => {
     const params = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);
     params.set("page", String(p));
@@ -72,7 +57,11 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">ใบงานทั้งหมด</h1>
-        <Link href="/tickets/new" className="btn-primary">+ บันทึกใบงานใหม่</Link>
+        <div className="flex flex-wrap gap-2">
+          <a href={`/tickets/export?${filterQs}`} className="btn-secondary">ส่งออก Excel</a>
+          <a href={`/print/tickets?${filterQs}`} target="_blank" className="btn-secondary">รายงานสรุป (PDF)</a>
+          <Link href="/tickets/new" className="btn-primary">+ บันทึกใบงานใหม่</Link>
+        </div>
       </div>
 
       <form className="card grid gap-3 sm:grid-cols-4 lg:grid-cols-8" method="get">
