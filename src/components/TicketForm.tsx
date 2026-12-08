@@ -11,6 +11,7 @@ import {
   type Ticket,
 } from "@/lib/constants";
 import { saveTicket } from "@/app/(app)/tickets/actions";
+import type { Person } from "@/lib/people";
 
 export type CoopOption = { id: number; name: string; province: string | null; office?: string | null };
 
@@ -59,7 +60,18 @@ function CheckGroup({
   );
 }
 
-export default function TicketForm({ ticket, coops }: { ticket?: Ticket; coops: CoopOption[] }) {
+export default function TicketForm({
+  ticket,
+  coops,
+  people,
+  currentUserId,
+}: {
+  ticket?: Ticket;
+  coops: CoopOption[];
+  people: Person[];
+  currentUserId: string;
+}) {
+  const initialStaff = ticket?.staff_ids?.length ? ticket.staff_ids : [currentUserId];
   const [state, action, pending] = useActionState(saveTicket, null);
 
   const labelOf = (c: CoopOption) => (c.province ? `${c.name} (${c.province})` : c.name);
@@ -234,6 +246,29 @@ export default function TicketForm({ ticket, coops }: { ticket?: Ticket; coops: 
           </div>
         )}
         <p className="text-xs text-slate-500">ระบบคำนวณ &quot;รวมระยะเวลาดำเนินการ&quot; จากวันที่รับบริการถึงวันที่สรุปผลให้อัตโนมัติ</p>
+      </Section>
+
+      <Section title="6. เจ้าหน้าที่ผู้ดำเนินการ (รายงานผลโดย)">
+        <div>
+          <span className="label">เลือกได้หลายคน *</span>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {people
+              .filter((p) => p.active || initialStaff.includes(p.id))
+              .map((p) => (
+                <label key={p.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="staff_ids"
+                    value={p.id}
+                    defaultChecked={initialStaff.includes(p.id)}
+                    className="h-4 w-4"
+                  />
+                  {p.full_name}
+                  {p.id === currentUserId && <span className="text-xs text-slate-400">(ฉัน)</span>}
+                </label>
+              ))}
+          </div>
+        </div>
       </Section>
 
       {state?.error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}

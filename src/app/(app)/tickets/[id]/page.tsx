@@ -5,6 +5,7 @@ import DeleteTicketButton from "@/components/DeleteTicketButton";
 import { requireProfile } from "@/lib/auth";
 import { RESULT_TYPES, STATUS_LABELS, thaiDate, type Ticket } from "@/lib/constants";
 import { deleteAttachment } from "../actions";
+import { fetchPeople, namesOf } from "@/lib/people";
 
 type Detail = Ticket & {
   cooperatives: { name: string; office: string | null; provinces: { name: string } | null } | null;
@@ -31,6 +32,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
     .eq("id", Number(id))
     .single<Detail>();
   if (!t) notFound();
+  const people = await fetchPeople(supabase);
 
   const { data: files } = await supabase
     .from("attachments")
@@ -42,7 +44,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
     : [];
 
   const canEdit =
-    profile.role === "head" || profile.role === "admin" || (t.created_by === profile.id && t.status !== "closed");
+    profile.role === "head" || profile.role === "admin" || ((t.created_by === profile.id || t.staff_ids?.includes(profile.id)) && t.status !== "closed");
 
   return (
     <div className="space-y-4">
@@ -85,7 +87,8 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             `${RESULT_TYPES[t.result_type]}${t.result_note ? ` ${t.result_note}` : ""} วันที่ ${thaiDate(t.result_date, "long")}`}
         </Row>
         <Row label="รวมระยะเวลาดำเนินการ">{t.total_days != null ? `${t.total_days} วัน` : ""}</Row>
-        <Row label="รายงานผลโดย">{t.creator?.full_name}</Row>
+        <Row label="รายงานผลโดย">{namesOf(t.staff_ids, people) || t.creator?.full_name}</Row>
+        <Row label="ผู้บันทึกในระบบ">{t.creator?.full_name}</Row>
       </dl>
 
       <section className="card space-y-3">

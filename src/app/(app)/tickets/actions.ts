@@ -45,6 +45,7 @@ export async function saveTicket(_prev: FormState, fd: FormData): Promise<FormSt
     result_type: resultType && resultType in RESULT_TYPES ? resultType : null,
     result_note: text(fd, "result_note"),
     result_date: text(fd, "result_date"),
+    staff_ids: [...new Set(fd.getAll("staff_ids").map(String))],
   };
 
   const missing: string[] = [];
@@ -57,6 +58,7 @@ export async function saveTicket(_prev: FormState, fd: FormData): Promise<FormSt
   if (record.service_actions.length === 0 && !record.service_action_other) missing.push("การให้บริการ");
   if (record.channels.length === 0 && !record.channel_other) missing.push("ช่องทางการให้บริการ");
   if (!record.problem_detail) missing.push("ปัญหาที่แจ้ง");
+  if (record.staff_ids.length === 0) missing.push("เจ้าหน้าที่ผู้ดำเนินการ");
   if (missing.length) return { error: "กรุณากรอก: " + missing.join(", ") };
 
   if (record.result_type && !record.result_date) return { error: "กรุณาระบุวันที่ของสรุปผลการให้บริการ" };

@@ -11,6 +11,7 @@ import {
   type Ticket,
 } from "@/lib/constants";
 import PrintButton from "./PrintButton";
+import { fetchPeople, namesOf } from "@/lib/people";
 
 type Detail = Ticket & {
   cooperatives: { name: string; provinces: { name: string } | null } | null;
@@ -53,6 +54,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
     .eq("id", Number(id))
     .single<Detail>();
   if (!t) notFound();
+  const people = await fetchPeople(supabase);
 
   const prog = (name: string) => t.programs.find((p) => p.program === name);
   const resultDate = (key: string) => (t.result_type === key ? thaiDate(t.result_date, "long") : "");
@@ -188,7 +190,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
             <div className="mt-3 grid grid-cols-[14rem_1fr] gap-y-2">
               <b>รายงานผลโดย</b>
               <span>
-                <Fill className="min-w-56 text-center">{t.creator?.full_name}</Fill> <b>เจ้าหน้าที่ผู้ดำเนินการ</b>
+                <Fill className="min-w-56 text-center">{namesOf(t.staff_ids, people) || t.creator?.full_name}</Fill> <b>เจ้าหน้าที่ผู้ดำเนินการ</b>
               </span>
               <b>รับทราบผลการดำเนินการ (ผู้ตรวจสอบ)</b>
               <span>

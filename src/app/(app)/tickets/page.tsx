@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { STATUS_LABELS, thaiDate } from "@/lib/constants";
+import { fetchPeople, namesOf } from "@/lib/people";
 
 const PAGE_SIZE = 50;
 
@@ -14,6 +15,7 @@ type Row = {
   result_type: string | null;
   cooperatives: { name: string; office: string | null; provinces: { name: string } | null } | null;
   profiles: { full_name: string } | null;
+  staff_ids: string[];
 };
 
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -24,13 +26,14 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const page = Math.max(1, Number(sp.page) || 1);
 
   const { data: provinces } = await supabase.from("provinces").select("id, name").order("name");
+  const people = await fetchPeople(supabase);
   const { data: officeRows } = await supabase.from("cooperatives").select("office").not("office", "is", null).limit(5000);
   const offices = [...new Set((officeRows ?? []).map((r) => r.office as string))].sort((a, b) => a.localeCompare(b, "th"));
 
   let query = supabase
     .from("service_tickets")
     .select(
-      "id, job_code, service_date, reporter_name, problem_detail, status, result_type, cooperatives!inner(name, province_id, office, provinces(name)), profiles!service_tickets_created_by_fkey(full_name)",
+      "id, job_code, staff_ids, service_date, reporter_name, problem_detail, status, result_type, cooperatives!inner(name, province_id, office, provinces(name)), profiles!service_tickets_created_by_fkey(full_name)",
       { count: "exact" },
     )
     .order("service_date", { ascending: false })
@@ -41,6 +44,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   if (sp.to) query = query.lte("service_date", sp.to);
   if (sp.province) query = query.eq("cooperatives.province_id", Number(sp.province));
   if (sp.office) query = query.eq("cooperatives.office", sp.office);
+  if (sp.staff) query = query.contains("staff_ids", [sp.staff]);
   if (sp.status) query = query.eq("status", sp.status);
   if (sp.result === "open") query = query.is("result_type", null);
   if (sp.result === "done") query = query.not("result_type", "is", null);
@@ -71,7 +75,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <Link href="/tickets/new" className="btn-primary">+ บันทึกใบงานใหม่</Link>
       </div>
 
-      <form className="card grid gap-3 sm:grid-cols-7" method="get">
+      <form className="card grid gap-3 sm:grid-cols-4 lg:grid-cols-8" method="get">
         <div className="sm:col-span-2">
           <label className="label">ค้นหา</label>
           <input className="input" name="q" defaultValue={sp.q ?? ""} placeholder="รหัสงาน, สหกรณ์, ผู้แจ้ง, ปัญหา" />
@@ -103,6 +107,15 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           </select>
         </div>
         <div>
+          <label className="label">ผู้จัดทำ</label>
+          <select className="input" name="staff" defaultValue={sp.staff ?? ""}>
+            <option value="">ทั้งหมด</option>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>{p.full_name}</option>
+            ))}
+          </select>
+        </div>
+        <div>
           <label className="label">ผลการดำเนินการ</label>
           <select className="input" name="result" defaultValue={sp.result ?? ""}>
             <option value="">ทั้งหมด</option>
@@ -110,7 +123,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             <option value="done">สรุปผลแล้ว</option>
           </select>
         </div>
-        <div className="flex gap-2 sm:col-span-7">
+        <div className="flex gap-2 sm:col-span-4 lg:col-span-8">
           <button className="btn-primary">ค้นหา</button>
           <Link href="/tickets" className="btn-secondary">ล้างตัวกรอง</Link>
           <span className="ml-auto self-center text-sm text-slate-500">พบ {count ?? 0} รายการ</span>
@@ -129,7 +142,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
               <th className="px-3 py-2">จังหวัด</th>
               <th className="px-3 py-2">พื้นที่</th>
               <th className="px-3 py-2">ปัญหาที่แจ้ง</th>
-              <th className="px-3 py-2">ผู้บันทึก</th>
+              <th className="px-3 py-2">ผู้จัดทำ</th>
               <th className="px-3 py-2">สถานะ</th>
             </tr>
           </thead>
@@ -144,7 +157,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
                 <td className="px-3 py-2">{t.cooperatives?.provinces?.name}</td>
                 <td className="px-3 py-2">{t.cooperatives?.office}</td>
                 <td className="max-w-xs truncate px-3 py-2" title={t.problem_detail}>{t.problem_detail}</td>
-                <td className="px-3 py-2">{t.profiles?.full_name}</td>
+                <td className="px-3 py-2">{namesOf(t.staff_ids, people) || t.profiles?.full_name}</td>
                 <td className="whitespace-nowrap px-3 py-2">
                   {t.result_type ? (
                     <span className="rounded bg-green-100 px-2 py-0.5 text-green-800">สรุปผลแล้ว</span>

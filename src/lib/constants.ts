@@ -87,6 +87,7 @@ export type Ticket = {
   total_days: number | null;
   status: string;
   created_by: string;
+  staff_ids: string[];
   approved_by: string | null;
   approved_at: string | null;
   created_at: string;
