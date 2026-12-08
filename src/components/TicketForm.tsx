@@ -87,7 +87,7 @@ export default function TicketForm({ ticket, coops }: { ticket?: Ticket; coops: 
           </div>
           <div>
             <label className="label" htmlFor="ticket_number">Ticket Number</label>
-            <input className="input" id="ticket_number" name="ticket_number" defaultValue={ticket?.ticket_number ?? ""} />
+            <input className="input" id="ticket_number" name="ticket_number" defaultValue={ticket?.ticket_number ?? ""} placeholder={ticket ? "" : "เว้นว่างเพื่อออกเลขอัตโนมัติ"} />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
