@@ -79,3 +79,12 @@ npm run dev                   # เปิด http://localhost:3000
 | `src/app/(app)/tickets` | รายการ รายละเอียด และการบันทึกใบงาน |
 | `src/app/print/[id]` | หน้าพิมพ์ฟอร์ม |
 | `src/app/(app)/admin/cooperatives` | ทะเบียนสหกรณ์และการนำเข้า |
+| `src/app/print/tickets` | รายงานสรุปใบงาน (พิมพ์/บันทึก PDF) |
+| `src/app/(app)/tickets/export` | ส่งออกใบงานเป็น Excel |
+
+## ปิดเว็บไซต์ชั่วคราวเพื่อปรับปรุง
+
+1. Vercel > Settings > Environment Variables เพิ่ม `MAINTENANCE_MODE` = `1`
+2. สั่ง deploy ใหม่ (กด Redeploy หรือ push commit ใหม่เข้า main)
+
+เปิดกลับ: ลบตัวแปร `MAINTENANCE_MODE` แล้ว deploy ใหม่อีกครั้ง
