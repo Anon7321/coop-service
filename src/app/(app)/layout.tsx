@@ -10,8 +10,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="no-print bg-gradient-to-r from-[#14285a] to-blue-700 text-white shadow">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/" className="leading-tight">
-            <span className="block font-semibold">ระบบบันทึกการให้บริการ</span>
-            <span className="block text-xs text-blue-100">กลุ่มเทคโนโลยีสารสนเทศ · สตส.3</span>
+            <span className="block font-semibold">ระบบให้บริการกลุ่มเทคโนโลยีสารสนเทศ</span>
+            <span className="block text-xs text-blue-100">สำนักงานตรวจบัญชีสหกรณ์ที่ 3</span>
           </Link>
           <nav className="flex gap-4 text-sm">
             <Link href="/tickets" className="hover:text-blue-200">ใบงานทั้งหมด</Link>

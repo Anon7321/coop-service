@@ -9,7 +9,7 @@ const sarabun = Sarabun({
 });
 
 export const metadata: Metadata = {
-  title: "ระบบบันทึกการให้บริการ",
+  title: "ระบบให้บริการกลุ่มเทคโนโลยีสารสนเทศ",
   description: "บันทึกการให้บริการหลังวางโปรแกรมระบบบัญชีสหกรณ์ครบวงจร",
 };
 
