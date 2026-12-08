@@ -84,7 +84,7 @@ npm run dev                   # เปิด http://localhost:3000
 
 ## ปิดเว็บไซต์ชั่วคราวเพื่อปรับปรุง
 
-1. Vercel > Settings > Environment Variables เพิ่ม `MAINTENANCE_MODE` = `1`
+1. Vercel > Settings > Environment Variables เพิ่ม `SITE_MAINTENANCE` = `1`
 2. สั่ง deploy ใหม่ (กด Redeploy หรือ push commit ใหม่เข้า main)
 
-เปิดกลับ: ลบตัวแปร `MAINTENANCE_MODE` แล้ว deploy ใหม่อีกครั้ง
+เปิดกลับ: ลบตัวแปร `SITE_MAINTENANCE` แล้ว deploy ใหม่อีกครั้ง

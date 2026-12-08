@@ -4,8 +4,8 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 // ต่ออายุ session ของ Supabase และพาผู้ที่ยังไม่เข้าสู่ระบบไปหน้า login
 export async function proxy(request: NextRequest) {
-  // โหมดปิดปรับปรุง: ตั้ง MAINTENANCE_MODE=1 ใน Vercel แล้ว Redeploy
-  const maintenance = process.env.MAINTENANCE_MODE === "1";
+  // โหมดปิดปรับปรุง: ตั้ง SITE_MAINTENANCE=1 ใน Vercel แล้ว Redeploy
+  const maintenance = process.env.SITE_MAINTENANCE === "1";
   const onMaintenancePage = request.nextUrl.pathname === "/maintenance";
   if (maintenance && !onMaintenancePage) {
     const url = request.nextUrl.clone();
