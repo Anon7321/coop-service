@@ -18,9 +18,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             )}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-slate-600">
+            <Link href="/profile" className="text-slate-600 hover:text-blue-700" title="แก้ไขข้อมูลส่วนตัวและเปลี่ยนรหัสผ่าน">
               {profile.full_name} ({ROLE_LABELS[profile.role]})
-            </span>
+            </Link>
             <form action={logout}>
               <button className="text-slate-500 hover:text-red-600">ออกจากระบบ</button>
             </form>
