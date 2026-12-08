@@ -58,8 +58,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">ใบงานทั้งหมด</h1>
         <div className="flex flex-wrap gap-2">
-          <a href={`/tickets/export?${filterQs}`} className="btn-secondary">ส่งออก Excel</a>
-          <a href={`/print/tickets?${filterQs}`} target="_blank" className="btn-secondary">รายงานสรุป (PDF)</a>
+          <a href={`/tickets/export?${filterQs}`} className="btn bg-green-600 text-white hover:bg-green-700">ส่งออก Excel</a>
+          <a href={`/print/tickets?${filterQs}`} target="_blank" className="btn bg-orange-500 text-white hover:bg-orange-600">รายงานสรุป (PDF)</a>
           <Link href="/tickets/new" className="btn-primary">+ บันทึกใบงานใหม่</Link>
         </div>
       </div>
