@@ -163,6 +163,12 @@ insert into storage.buckets (id, name, public)
 values ('attachments', 'attachments', false)
 on conflict (id) do nothing;
 
+-- ---------- สิทธิ์ให้ Data API เข้าถึงตาราง (โปรเจกต์ Supabase ใหม่ไม่ให้สิทธิ์อัตโนมัติ) ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.current_role_is(text[]) to authenticated;
+
 -- ---------- สิทธิ์การเข้าถึง (Row Level Security) ----------
 alter table public.profiles enable row level security;
 alter table public.provinces enable row level security;

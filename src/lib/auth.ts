@@ -10,13 +10,16 @@ export async function requireProfile() {
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("id, full_name, role, active")
     .eq("id", userId)
     .single<Profile>();
 
-  if (!profile) redirect("/login?error=noprofile");
+  if (!profile) {
+    console.error("load profile failed", userId, error?.code, error?.message);
+    redirect("/login?error=noprofile");
+  }
   if (!profile.active) redirect("/login?error=inactive");
   return { supabase, profile, email: (claims.claims.email as string | undefined) ?? "" };
 }
