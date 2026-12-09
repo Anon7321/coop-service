@@ -47,7 +47,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
           <a href={`/print/visits-report?${filterQs}`} target="_blank" className="btn bg-orange-500 text-white hover:bg-orange-600">
             รายงานตรวจเยี่ยม (PDF)
           </a>
-          <Link href="/visits/bulk" className="btn-secondary">+ สร้างหลายสหกรณ์</Link>
+          <Link href="/visits/bulk" className="btn bg-yellow-400 text-slate-900 hover:bg-yellow-500">+ สร้างหลายสหกรณ์</Link>
           <Link href="/visits/new" className="btn-primary">+ บันทึกการตรวจเยี่ยม</Link>
         </div>
       </div>
