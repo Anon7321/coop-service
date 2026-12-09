@@ -73,22 +73,30 @@ export default function VisitForm({
     if (!coopId || coopId === lastLoaded.current) return;
     lastLoaded.current = coopId;
     startLoading(async () => {
-      const fill = await loadCoopPrograms(coopId, visit?.id);
+      const fill = await loadCoopPrograms(coopId);
       const found = new Map(fill.rows.map((r) => [r.system, r]));
+      const base = new Map(blankPrograms(cadsoft).map((b) => [b.system, b]));
+      // ช่อง cadsoft มาจากทะเบียนสหกรณ์ (ถ้าไม่มีใช้ค่าที่ผู้ดูแลตั้งไว้) ช่องสหกรณ์ที่ใช้งานเว้นว่างให้กรอกตอนตรวจเยี่ยม
       setPrograms((prev) =>
         prev.map((p) => {
           const f = found.get(p.system);
-          const coop_version = f?.coop_version ?? "";
-          return { ...p, coop_version, coop_status: f?.coop_status || autoStatus(coop_version, p.cad_version) };
+          const b = base.get(p.system);
+          return {
+            ...p,
+            cad_version: f?.cad_version ?? (fill.rows.length ? "" : b?.cad_version ?? ""),
+            cad_status: f?.cad_status ?? (fill.rows.length ? "" : b?.cad_status ?? ""),
+            coop_version: "",
+            coop_status: "",
+          };
         }),
       );
       setFillNote(
         fill.source
-          ? `ดึงข้อมูลโปรแกรมที่สหกรณ์ใช้งานจาก${fill.source} ตรวจสอบและแก้ไขได้`
-          : "ยังไม่มีประวัติโปรแกรมของสหกรณ์นี้ในระบบ กรอก version ที่พบได้เลย สถานะจะคำนวณให้อัตโนมัติ",
+          ? "ช่อง cadsoft ดึงจากทะเบียนสหกรณ์แล้ว กรอก version ที่สหกรณ์ใช้งานจริง สถานะจะคำนวณให้อัตโนมัติ"
+          : "ไม่พบข้อมูลโปรแกรมของสหกรณ์นี้ในทะเบียนสหกรณ์ ช่อง cadsoft ใช้ค่าที่ผู้ดูแลระบบตั้งไว้",
       );
     });
-  }, [selectedCoop?.id, visit?.id]);
+  }, [selectedCoop?.id, cadsoft]);
 
   const setProgram = (i: number, patch: Partial<VisitProgram>) =>
     setPrograms((prev) =>
@@ -149,7 +157,7 @@ export default function VisitForm({
         title="2. โปรแกรมระบบบัญชีที่ใช้"
         aside={
           <p className="text-xs text-slate-500">
-            {loading ? "กำลังดึงข้อมูลโปรแกรมของสหกรณ์..." : (fillNote ?? "เลือกสหกรณ์แล้วระบบจะดึงโปรแกรม version และสถานะที่สหกรณ์ใช้งานมาให้")}
+            {loading ? "กำลังดึงข้อมูลโปรแกรมของสหกรณ์..." : (fillNote ?? "เลือกสหกรณ์แล้วระบบจะดึงโปรแกรม version และสถานะ ของ cadsoft จากทะเบียนสหกรณ์มาให้")}
           </p>
         }
       >
@@ -210,7 +218,7 @@ export default function VisitForm({
           </table>
         </div>
         <p className="text-xs text-slate-500">
-          Version ของ cadsoft ดึงจากค่าที่ผู้ดูแลระบบตั้งไว้ สถานะของสหกรณ์คำนวณอัตโนมัติจากการเทียบ version (เปลี่ยนเองได้)
+          ช่อง cadsoft ดึงจากทะเบียนสหกรณ์ สถานะของสหกรณ์คำนวณอัตโนมัติเมื่อกรอก version โดยเทียบกับช่อง cadsoft (เปลี่ยนเองได้)
         </p>
       </Section>
 

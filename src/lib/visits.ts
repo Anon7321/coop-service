@@ -95,13 +95,20 @@ export function autoStatus(coopVersion: string, cadVersion: string) {
   return "ต้องปรับปรุงเวอร์ชัน";
 }
 
-/** แปลงข้อมูลโปรแกรมจากทะเบียนสหกรณ์ (นำเข้าจาก Excel) เป็นแถวของแบบตรวจเยี่ยม */
+/** แปลงข้อมูลโปรแกรมจากทะเบียนสหกรณ์ (นำเข้าจาก Excel) เป็นช่อง cadsoft ของแบบตรวจเยี่ยม */
 export function programsFromRegistry(d: Record<string, unknown> | null | undefined) {
   if (!d) return [];
-  const out: { system: string; coop_version: string }[] = [];
+  const programStatus = typeof d.program_status === "string" && d.program_status !== "-" ? d.program_status : "";
+  const out: { system: string; cad_version: string; cad_status: string }[] = [];
   const add = (system: string, raw: unknown) => {
     const v = typeof raw === "string" ? raw.trim() : "";
-    if (v && v !== "-") out.push({ system, coop_version: /^version/i.test(v) ? v.replace(/^version\s*/i, "") : v });
+    if (!v || v === "-") return;
+    const isCad = /^version/i.test(v);
+    out.push({
+      system,
+      cad_version: isCad ? v.replace(/^version\s*/i, "") : v,
+      cad_status: isCad ? programStatus || "ใช้งาน" : "ใช้โปรแกรมอื่น",
+    });
   };
   add("บัญชีแยกประเภท", d.gl_program);
   add("สมาชิกและหุ้น", d.member_program);

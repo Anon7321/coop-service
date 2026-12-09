@@ -6,7 +6,6 @@ import { requireAdmin, requireProfile } from "@/lib/auth";
 import {
   DOC_SYSTEMS,
   SMART_ROWS,
-  TICKET_PROGRAM_TO_SYSTEM,
   VISIT_DOCS,
   VISIT_SYSTEMS,
   programsFromRegistry,
@@ -14,7 +13,6 @@ import {
   type Issue,
   type VisitProgram,
 } from "@/lib/visits";
-import { thaiDate, type ProgramEntry } from "@/lib/constants";
 
 export type VisitFormState = { error?: string; ok?: string } | null;
 
@@ -117,59 +115,16 @@ export async function deleteVisit(fd: FormData) {
 
 export type CoopProgramFill = {
   source: string | null;
-  rows: { system: string; coop_version: string; coop_status: string }[];
+  rows: { system: string; cad_version: string; cad_status: string }[];
 };
 
-/** ดึงโปรแกรม/version/สถานะ ที่สหกรณ์ใช้งาน จากการตรวจเยี่ยมครั้งล่าสุด หรือจากใบงานล่าสุด */
-export async function loadCoopPrograms(coopId: number, excludeVisitId?: number): Promise<CoopProgramFill> {
+/** ดึงข้อมูลช่อง cadsoft (version/สถานะ) ของสหกรณ์จากทะเบียนสหกรณ์ที่นำเข้า */
+export async function loadCoopPrograms(coopId: number): Promise<CoopProgramFill> {
   const { supabase } = await requireProfile();
   if (!coopId) return { source: null, rows: [] };
-
-  let q = supabase
-    .from("site_visits")
-    .select("id, visit_code, visit_date, programs")
-    .eq("cooperative_id", coopId)
-    .order("visit_date", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(1);
-  if (excludeVisitId) q = q.neq("id", excludeVisitId);
-  const { data: visits } = await q;
-  const last = visits?.[0] as { visit_code: string; visit_date: string; programs: VisitProgram[] } | undefined;
-  if (last?.programs?.some((p) => p.coop_version || p.coop_status)) {
-    return {
-      source: `การตรวจเยี่ยมครั้งล่าสุด ${last.visit_code} (${thaiDate(last.visit_date)})`,
-      rows: last.programs.map((p) => ({ system: p.system, coop_version: p.coop_version, coop_status: p.coop_status })),
-    };
-  }
-
   const { data: coop } = await supabase.from("cooperatives").select("details").eq("id", coopId).maybeSingle();
-  const fromRegistry = programsFromRegistry(coop?.details as Record<string, unknown> | null);
-  if (fromRegistry.length) {
-    return { source: "ทะเบียนสหกรณ์ (ไฟล์ที่นำเข้า)", rows: fromRegistry.map((r) => ({ ...r, coop_status: "" })) };
-  }
-
-  const { data: tickets } = await supabase
-    .from("service_tickets")
-    .select("job_code, service_date, programs")
-    .eq("cooperative_id", coopId)
-    .order("service_date", { ascending: false })
-    .limit(20);
-  const found = new Map<string, string>();
-  let source: string | null = null;
-  for (const t of (tickets ?? []) as { job_code: string; service_date: string; programs: ProgramEntry[] }[]) {
-    for (const p of t.programs ?? []) {
-      const system = TICKET_PROGRAM_TO_SYSTEM[p.program];
-      if (system && !found.has(system)) {
-        found.set(system, p.version ?? "");
-        source ??= `ใบงานล่าสุด ${t.job_code} (${thaiDate(t.service_date)})`;
-      }
-    }
-  }
-  if (!found.size) return { source: null, rows: [] };
-  return {
-    source: tickets && tickets.length > 1 ? "ใบงานที่ผ่านมาของสหกรณ์นี้" : source,
-    rows: [...found.entries()].map(([system, coop_version]) => ({ system, coop_version, coop_status: "" })),
-  };
+  const rows = programsFromRegistry(coop?.details as Record<string, unknown> | null);
+  return { source: rows.length ? "ทะเบียนสหกรณ์" : null, rows };
 }
 
 export async function saveCadsoft(_prev: VisitFormState, fd: FormData): Promise<VisitFormState> {
