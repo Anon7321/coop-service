@@ -15,10 +15,13 @@ export default async function UsersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">จัดการผู้ใช้</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">จัดการผู้ใช้</h1>
+        <Link href="/admin/users/new" className="btn-primary">+ เพิ่มผู้ใช้</Link>
+      </div>
       <p className="text-sm text-slate-600">
         กดที่ชื่อเพื่อแก้ข้อมูลส่วนตัวหรือตั้งรหัสผ่านใหม่ เปลี่ยนบทบาทและปิดบัญชีได้ที่นี่ ผู้ดูแลระบบมีได้คนเดียว
-        การเพิ่มผู้ใช้ใหม่ทำใน Supabase &gt; Authentication &gt; Users &gt; Add user แล้วผู้ใช้จะมาแสดงที่นี่เป็นเจ้าหน้าที่
+        กดปุ่ม &quot;เพิ่มผู้ใช้&quot; เพื่อสร้างบัญชีใหม่พร้อมรหัสผ่านเริ่มต้น
       </p>
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">โหลดรายชื่อไม่สำเร็จ: {error.message}</p>}
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
