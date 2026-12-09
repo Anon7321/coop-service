@@ -151,3 +151,58 @@ export async function saveCadsoft(_prev: VisitFormState, fd: FormData): Promise<
   revalidatePath("/admin/cadsoft");
   return { ok: "บันทึก version ของ cadsoft แล้ว" };
 }
+
+/** สร้างแบบตรวจเยี่ยมหลายสหกรณ์พร้อมกัน (วันที่และผู้ให้บริการเดียวกัน) ช่อง cadsoft ดึงจากทะเบียนสหกรณ์ */
+export async function createVisitsBulk(_prev: VisitFormState, fd: FormData): Promise<VisitFormState> {
+  const { supabase, profile } = await requireProfile();
+  const coopIds = [...new Set(fd.getAll("coop_ids").map(Number).filter(Boolean))];
+  const visit_date = text(fd, "visit_date");
+  const staff_ids = [...new Set(fd.getAll("staff_ids").map(String))];
+  const missing: string[] = [];
+  if (!coopIds.length) missing.push("สหกรณ์อย่างน้อย 1 แห่ง");
+  if (!visit_date) missing.push("วันที่เข้าตรวจเยี่ยม");
+  if (!staff_ids.length) missing.push("ผู้ให้บริการ");
+  if (missing.length) return { error: "กรุณาเลือก: " + missing.join(", ") };
+  if (coopIds.length > 200) return { error: "สร้างได้ครั้งละไม่เกิน 200 สหกรณ์" };
+
+  const [{ data: coops }, { data: cad }, { data: staff }] = await Promise.all([
+    supabase.from("cooperatives").select("id, details").in("id", coopIds),
+    supabase.from("cadsoft_versions").select("system, version, status"),
+    supabase.from("profiles").select("id, full_name, position").in("id", staff_ids),
+  ]);
+  const cadBy = new Map((cad ?? []).map((c) => [c.system as string, c]));
+  const detailsBy = new Map((coops ?? []).map((c) => [c.id as number, c.details as Record<string, unknown> | null]));
+  const ordered = staff_ids.map((sid) => staff?.find((p) => p.id === sid)).filter(Boolean) as {
+    full_name: string;
+    position: string | null;
+  }[];
+
+  const records = coopIds.map((cooperative_id) => {
+    const reg = new Map(programsFromRegistry(detailsBy.get(cooperative_id)).map((r) => [r.system, r]));
+    const programs: VisitProgram[] = VISIT_SYSTEMS.map((system) => {
+      const r = reg.get(system);
+      const c = cadBy.get(system);
+      return {
+        system,
+        cad_version: r ? r.cad_version : reg.size ? "" : (c?.version ?? ""),
+        cad_status: r ? r.cad_status : reg.size ? "" : (c?.status ?? ""),
+        coop_version: "",
+        coop_status: "",
+      };
+    });
+    return {
+      visit_date,
+      cooperative_id,
+      programs,
+      staff_ids,
+      provider_name: ordered.map((p) => p.full_name).join(", ") || null,
+      provider_position: ordered.map((p) => p.position ?? "").join(", ") || null,
+      created_by: profile.id,
+    };
+  });
+
+  const { data, error } = await supabase.from("site_visits").insert(records).select("id");
+  if (error) return { error: "สร้างไม่สำเร็จ: " + error.message };
+  revalidatePath("/visits");
+  redirect(`/visits/batch?ids=${(data ?? []).map((d) => d.id).join(",")}`);
+}

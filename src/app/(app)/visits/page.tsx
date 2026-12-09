@@ -41,7 +41,10 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">บันทึกผลการตรวจเยี่ยม</h1>
-        <Link href="/visits/new" className="btn-primary">+ บันทึกการตรวจเยี่ยม</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/visits/bulk" className="btn bg-green-600 text-white hover:bg-green-700">+ สร้างหลายสหกรณ์</Link>
+          <Link href="/visits/new" className="btn-primary">+ บันทึกการตรวจเยี่ยม</Link>
+        </div>
       </div>
 
       <form className="card grid gap-3 sm:grid-cols-4" method="get">
