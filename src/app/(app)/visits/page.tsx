@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { thaiDate } from "@/lib/constants";
 import type { VisitProgram } from "@/lib/visits";
+import { applyVisitFilters } from "@/lib/visitReport";
 
 const PAGE_SIZE = 50;
 
@@ -17,7 +18,6 @@ type Row = {
 export default async function VisitsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { supabase } = await requireProfile();
-  const q = (sp.q ?? "").replace(/[,()%*]/g, " ").trim();
   const page = Math.max(1, Number(sp.page) || 1);
 
   let query = supabase
@@ -26,11 +26,12 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
     .order("visit_date", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (sp.from) query = query.gte("visit_date", sp.from);
-  if (sp.to) query = query.lte("visit_date", sp.to);
-  if (q) query = query.ilike("cooperatives.name", `%${q}%`);
+  query = applyVisitFilters(query, sp);
   const { data, count, error } = await query.returns<Row[]>();
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const filterQs = new URLSearchParams(
+    Object.entries(sp).filter(([k, v]) => v && k !== "page") as [string, string][],
+  ).toString();
   const pageHref = (p: number) => {
     const params = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);
     params.set("page", String(p));
@@ -42,7 +43,11 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">บันทึกผลการตรวจเยี่ยม</h1>
         <div className="flex flex-wrap gap-2">
-          <Link href="/visits/bulk" className="btn bg-green-600 text-white hover:bg-green-700">+ สร้างหลายสหกรณ์</Link>
+          <a href={`/visits/export?${filterQs}`} className="btn bg-green-600 text-white hover:bg-green-700">ส่งออก Excel</a>
+          <a href={`/print/visits-report?${filterQs}`} target="_blank" className="btn bg-orange-500 text-white hover:bg-orange-600">
+            รายงานตรวจเยี่ยม (PDF)
+          </a>
+          <Link href="/visits/bulk" className="btn-secondary">+ สร้างหลายสหกรณ์</Link>
           <Link href="/visits/new" className="btn-primary">+ บันทึกการตรวจเยี่ยม</Link>
         </div>
       </div>
