@@ -11,7 +11,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
   if (!user) notFound();
   return (
     <div className="space-y-4">
-      <Link href="/admin/users" className="text-sm text-blue-700 hover:underline">← กลับไปหน้าจัดการผู้ใช้</Link>
+      <Link href="/admin/users" className="btn bg-orange-500 text-white hover:bg-orange-600 self-start">← กลับไปรายชื่อผู้ใช้งาน</Link>
       <h1 className="text-xl font-semibold">แก้ไขผู้ใช้: {user.full_name}</h1>
       <EditUserForm user={user} isSelf={user.id === profile.id} />
       <SetPasswordForm userId={user.id} />

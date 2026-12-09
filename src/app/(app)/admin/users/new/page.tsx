@@ -8,7 +8,7 @@ export default async function NewUserPage() {
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">เพิ่มผู้ใช้</h1>
-        <Link href="/admin/users" className="btn-secondary">กลับไปรายชื่อผู้ใช้</Link>
+        <Link href="/admin/users" className="btn bg-orange-500 text-white hover:bg-orange-600">← กลับไปรายชื่อผู้ใช้งาน</Link>
       </div>
       <CreateUserForm />
     </div>
