@@ -11,7 +11,7 @@ export const VISIT_SYSTEMS = [
   "ออมทรัพย์",
 ] as const;
 
-export const COOP_STATUSES = ["เป็นปัจจุบัน", "ต้องปรับปรุงเวอร์ชัน", "ไม่ได้ใช้งาน"] as const;
+export const COOP_STATUSES = ["เป็นปัจจุบัน", "ต้องปรับปรุงเวอร์ชัน", "ใช้โปรแกรมอื่น", "ไม่ได้ใช้งาน"] as const;
 
 export const DOC_SYSTEMS = ["บัญชีแยกประเภท", "สมาชิกและหุ้น", "เงินให้กู้", "เงินรับฝาก", "สินค้า"] as const;
 
@@ -74,12 +74,42 @@ export type Visit = {
   updated_at: string;
 };
 
-/** สถานะอัตโนมัติ: ไม่มี version = ไม่ได้ใช้งาน, ตรงกับ cadsoft = เป็นปัจจุบัน, ไม่ตรง = ต้องปรับปรุง */
+/** ตัดคำว่า Version และวันที่ในวงเล็บออก เช่น "Version 2.2 Patch 1 (20 มิถุนายน 2557)" -> "2.2 patch 1" */
+export function normVersion(v: string) {
+  return v
+    .replace(/\(.*?\)/g, " ")
+    .replace(/^\s*version\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/** สถานะอัตโนมัติ: ไม่มี version = ไม่ได้ใช้งาน, ไม่ใช่เลข version ของกรมฯ = ใช้โปรแกรมอื่น,
+ *  ตรงกับ cadsoft = เป็นปัจจุบัน, ไม่ตรง = ต้องปรับปรุงเวอร์ชัน */
 export function autoStatus(coopVersion: string, cadVersion: string) {
-  const v = coopVersion.trim();
+  const v = normVersion(coopVersion);
   if (!v) return "ไม่ได้ใช้งาน";
-  if (!cadVersion.trim() || v.toLowerCase() === cadVersion.trim().toLowerCase()) return "เป็นปัจจุบัน";
+  if (!/^\d/.test(v)) return "ใช้โปรแกรมอื่น";
+  const cad = normVersion(cadVersion);
+  if (!cad || v === cad) return "เป็นปัจจุบัน";
   return "ต้องปรับปรุงเวอร์ชัน";
+}
+
+/** แปลงข้อมูลโปรแกรมจากทะเบียนสหกรณ์ (นำเข้าจาก Excel) เป็นแถวของแบบตรวจเยี่ยม */
+export function programsFromRegistry(d: Record<string, unknown> | null | undefined) {
+  if (!d) return [];
+  const out: { system: string; coop_version: string }[] = [];
+  const add = (system: string, raw: unknown) => {
+    const v = typeof raw === "string" ? raw.trim() : "";
+    if (v && v !== "-") out.push({ system, coop_version: /^version/i.test(v) ? v.replace(/^version\s*/i, "") : v });
+  };
+  add("บัญชีแยกประเภท", d.gl_program);
+  add("สมาชิกและหุ้น", d.member_program);
+  const loan = typeof d.loan_program === "string" ? d.loan_program : "";
+  add(/web/i.test(loan) ? "เงินให้กู้ web" : "เงินให้กู้", loan);
+  add("สินค้า", d.supply_program);
+  add("เงินฝาก", d.deposit_program);
+  return out;
 }
 
 /** แปลงชื่อโปรแกรมในใบงาน เป็นชื่อระบบในแบบตรวจเยี่ยม */

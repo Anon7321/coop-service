@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { readSheet } from "read-excel-file/browser";
 import { importCoops, type CoopRow, type ImportResult } from "./actions";
+import { toCoopRows, type Cell } from "@/lib/coopImport";
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -36,24 +37,6 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/** หาคอลัมน์จากหัวตาราง ถ้าไม่มีหัวตาราง ใช้ A = ชื่อ, B = จังหวัด, C = รหัส */
-function toCoopRows(table: string[][]): CoopRow[] {
-  const header = (table[0] ?? []).map((h) => h.replace(/\s+/g, ""));
-  const find = (...words: string[]) => header.findIndex((h) => words.some((w) => h.includes(w)));
-  let nameCol = find("ชื่อสหกรณ์", "ชื่อ", "name");
-  const provCol = find("จังหวัด", "province");
-  const codeCol = find("รหัส", "เลขทะเบียน", "code");
-  const officeCol = find("พื้นที่", "สำนักงาน", "office");
-  const hasHeader = nameCol >= 0 || provCol >= 0;
-  if (nameCol < 0) nameCol = 0;
-  return table.slice(hasHeader ? 1 : 0).map((r) => ({
-    name: r[nameCol] ?? "",
-    province: provCol >= 0 ? r[provCol] ?? "" : hasHeader ? "" : r[1] ?? "",
-    code: codeCol >= 0 ? r[codeCol] ?? "" : hasHeader ? "" : r[2] ?? "",
-    office: officeCol >= 0 ? r[officeCol] ?? "" : hasHeader ? "" : r[3] ?? "",
-  }));
-}
-
 export default function ImportCoops() {
   const [rows, setRows] = useState<CoopRow[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,12 +49,11 @@ export default function ImportCoops() {
     setError(null);
     if (!file) return;
     try {
-      let table: string[][];
+      let table: Cell[][];
       if (/\.csv$/i.test(file.name)) {
         table = parseCsv((await file.text()).replace(/^﻿/, ""));
       } else {
-        const data = await readSheet(file);
-        table = data.map((r) => r.map((c) => (c == null ? "" : String(c))));
+        table = (await readSheet(file)) as Cell[][];
       }
       const parsed = toCoopRows(table).filter((r) => r.name.trim());
       setRows(parsed);
@@ -107,13 +89,17 @@ export default function ImportCoops() {
       <p className="text-sm text-slate-600">
         แถวแรกเป็นหัวตาราง มีคอลัมน์ &quot;ชื่อสหกรณ์&quot; และ &quot;จังหวัด&quot; (มีคอลัมน์ &quot;รหัส&quot; และ &quot;พื้นที่สำนักงาน&quot; ด้วยก็ได้)
         ถ้าไม่มีหัวตาราง ระบบจะอ่านคอลัมน์ A เป็นชื่อ B จังหวัด C รหัส D พื้นที่สำนักงาน
-        สหกรณ์ที่มีอยู่แล้วจะไม่ถูกเพิ่มซ้ำ แต่จะอัปเดตพื้นที่สำนักงานให้ถ้าไฟล์ระบุมา
+        สหกรณ์ที่มีอยู่แล้ว (รหัสหรือชื่อ+จังหวัดตรงกัน) จะไม่ถูกเพิ่มซ้ำ แต่จะอัปเดตข้อมูลให้เป็นตามไฟล์
+        รองรับไฟล์ทะเบียนสหกรณ์ของ สตท. ที่มีคอลัมน์ สตส. สถานะ ประเภทสหกรณ์ การใช้โปรแกรม ฯลฯ ข้อมูลทุกคอลัมน์จะถูกเก็บไว้ด้วย
       </p>
       <input type="file" accept=".xlsx,.csv" onChange={onFile} className="text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:font-medium file:text-slate-900 hover:file:bg-yellow-500" />
       {error && <p className="text-sm text-red-700">{error}</p>}
       {rows && (
         <div className="space-y-2">
-          <p className="text-sm">พบ {rows.length.toLocaleString()} รายการ ตัวอย่าง 5 แถวแรก:</p>
+          <p className="text-sm">
+            พบ {rows.length.toLocaleString()} รายการ
+            {rows[0]?.details && ` พร้อมข้อมูลเพิ่มเติม ${Object.keys(rows[0].details).length} คอลัมน์ (สถานะ ประเภท โปรแกรมที่ใช้ ฯลฯ)`} ตัวอย่าง 5 แถวแรก:
+          </p>
           <table className="w-full text-sm">
             <thead className="bg-slate-100 text-left">
               <tr><th className="px-2 py-1">ชื่อสหกรณ์</th><th className="px-2 py-1">จังหวัด</th><th className="px-2 py-1">รหัส</th><th className="px-2 py-1">พื้นที่สำนักงาน</th></tr>
@@ -131,7 +117,7 @@ export default function ImportCoops() {
       )}
       {result && (
         <div className={`rounded-md px-3 py-2 text-sm ${result.error ? "bg-red-50 text-red-700" : "bg-green-50 text-green-800"}`}>
-          เพิ่มใหม่ {result.added.toLocaleString()} รายการ, อัปเดตพื้นที่ {result.updated.toLocaleString()} รายการ, ข้ามเพราะมีอยู่แล้ว {result.skipped.toLocaleString()} รายการ
+          เพิ่มใหม่ {result.added.toLocaleString()} รายการ, อัปเดตข้อมูล {result.updated.toLocaleString()} รายการ, ไม่มีอะไรเปลี่ยน {result.skipped.toLocaleString()} รายการ
           {result.unknownProvince.length > 0 && (
             <div className="mt-1 text-amber-800">ไม่รู้จักชื่อจังหวัด (บันทึกโดยไม่มีจังหวัด): {result.unknownProvince.join(", ")}</div>
           )}

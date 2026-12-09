@@ -9,6 +9,7 @@ import {
   TICKET_PROGRAM_TO_SYSTEM,
   VISIT_DOCS,
   VISIT_SYSTEMS,
+  programsFromRegistry,
   type DocUsage,
   type Issue,
   type VisitProgram,
@@ -139,6 +140,12 @@ export async function loadCoopPrograms(coopId: number, excludeVisitId?: number):
       source: `การตรวจเยี่ยมครั้งล่าสุด ${last.visit_code} (${thaiDate(last.visit_date)})`,
       rows: last.programs.map((p) => ({ system: p.system, coop_version: p.coop_version, coop_status: p.coop_status })),
     };
+  }
+
+  const { data: coop } = await supabase.from("cooperatives").select("details").eq("id", coopId).maybeSingle();
+  const fromRegistry = programsFromRegistry(coop?.details as Record<string, unknown> | null);
+  if (fromRegistry.length) {
+    return { source: "ทะเบียนสหกรณ์ (ไฟล์ที่นำเข้า)", rows: fromRegistry.map((r) => ({ ...r, coop_status: "" })) };
   }
 
   const { data: tickets } = await supabase

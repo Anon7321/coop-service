@@ -539,3 +539,6 @@ create policy "admin delete visits" on public.site_visits for delete to authenti
 
 grant select, insert, update, delete on public.site_visits, public.cadsoft_versions to authenticated;
 grant usage, select on sequence public.site_visits_id_seq to authenticated;
+
+-- 011: เก็บข้อมูลทะเบียนสหกรณ์เพิ่มเติมจากไฟล์ Excel (สถานะ ประเภท ปีบัญชี สมาชิก ทุน โปรแกรมที่ใช้ ฯลฯ)
+alter table public.cooperatives add column if not exists details jsonb not null default '{}';
