@@ -1,0 +1,95 @@
+// แบบบันทึกผลการตรวจเยี่ยม สหกรณ์ที่ใช้โปรแกรมระบบบัญชีสหกรณ์ที่พัฒนาโดยกรมตรวจบัญชีสหกรณ์
+
+export const VISIT_SYSTEMS = [
+  "บัญชีแยกประเภท",
+  "สมาชิกและหุ้น",
+  "เงินให้กู้",
+  "เงินให้กู้ web",
+  "วิเคราะห์อายุหนี้",
+  "สินค้า",
+  "เงินฝาก",
+  "ออมทรัพย์",
+] as const;
+
+export const COOP_STATUSES = ["เป็นปัจจุบัน", "ต้องปรับปรุงเวอร์ชัน", "ไม่ได้ใช้งาน"] as const;
+
+export const DOC_SYSTEMS = ["บัญชีแยกประเภท", "สมาชิกและหุ้น", "เงินให้กู้", "เงินรับฝาก", "สินค้า"] as const;
+
+export const VISIT_DOCS = [
+  "ใบสำคัญรับ - จ่าย",
+  "งบทดลอง",
+  "งบการเงิน",
+  "รายงานเงินสดรับ – จ่าย",
+  "รายงานบัญชีแยกประเภท",
+  "ระบบเตือนภัยทางการเงิน",
+  "คำขอกู้/สัญญาเงินกู้",
+  "ใบเสร็จรับเงิน",
+  "ใบสำคัญจ่าย",
+  "สมุดคู่มือสมาชิก",
+  "รายงานการวิเคราะห์อายุหนี้",
+  "สลิปฝาก - ถอนเงิน",
+  "สมุดบัญชีเงินฝาก",
+  "แผ่นการ์ด/ทะเบียนย่อย",
+] as const;
+
+export const SMART_ROWS = [
+  { key: "member", label: "Smart_member" },
+  { key: "manage", label: "Smart_manage" },
+] as const;
+
+export type VisitProgram = {
+  system: string;
+  cad_version: string;
+  cad_status: string;
+  coop_version: string;
+  coop_status: string;
+};
+export type CadsoftRow = { system: string; version: string | null; status: string | null };
+export type SmartDates = { work_date?: string; send_date?: string };
+export type DocUsage = Record<string, { systems: string[]; note?: string }>;
+export type Issue = { problem: string; advice: string };
+
+export type Visit = {
+  id: number;
+  visit_code: string;
+  visit_date: string;
+  cooperative_id: number;
+  programs: VisitProgram[];
+  min_standard: boolean;
+  linked_gl: boolean;
+  smart: Record<string, SmartDates>;
+  smart_caretaker: string | null;
+  smart_caretaker_position: string | null;
+  sends_per_month: string | null;
+  doc_usage: DocUsage;
+  issues: Issue[];
+  observation: string | null;
+  receiver_name: string | null;
+  receiver_position: string | null;
+  provider_name: string | null;
+  provider_position: string | null;
+  staff_ids: string[];
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+/** สถานะอัตโนมัติ: ไม่มี version = ไม่ได้ใช้งาน, ตรงกับ cadsoft = เป็นปัจจุบัน, ไม่ตรง = ต้องปรับปรุง */
+export function autoStatus(coopVersion: string, cadVersion: string) {
+  const v = coopVersion.trim();
+  if (!v) return "ไม่ได้ใช้งาน";
+  if (!cadVersion.trim() || v.toLowerCase() === cadVersion.trim().toLowerCase()) return "เป็นปัจจุบัน";
+  return "ต้องปรับปรุงเวอร์ชัน";
+}
+
+/** แปลงชื่อโปรแกรมในใบงาน เป็นชื่อระบบในแบบตรวจเยี่ยม */
+export const TICKET_PROGRAM_TO_SYSTEM: Record<string, string> = {
+  "ระบบสมาชิกและหุ้น": "สมาชิกและหุ้น",
+  "ระบบเงินให้กู้": "เงินให้กู้",
+  "ระบบสินค้า": "สินค้า",
+  "ระบบบัญชีสหกรณ์ออมทรัพย์": "ออมทรัพย์",
+  "ระบบบัญชีแยกประเภท(Web Edition)": "บัญชีแยกประเภท",
+  "ระบบเงินให้กู้(Web Edition)": "เงินให้กู้ web",
+  "ระบบสินค้า(Web Edition)": "สินค้า",
+  "ระบบเงินรับฝาก(Web Edition)": "เงินฝาก",
+};

@@ -13,13 +13,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="block font-semibold">ระบบให้บริการกลุ่มเทคโนโลยีสารสนเทศ</span>
             <span className="block text-xs text-blue-100">สำนักงานตรวจบัญชีสหกรณ์ที่ 3</span>
           </Link>
-          <nav className="flex gap-4 text-sm">
+          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <Link href="/tickets" className="hover:text-blue-200">ใบงานทั้งหมด</Link>
             <Link href="/tickets/new" className="hover:text-blue-200">บันทึกใบงานใหม่</Link>
+            <Link href="/visits" className="hover:text-blue-200">ตรวจเยี่ยม</Link>
             {profile.role === "admin" && (
               <>
                 <Link href="/admin/cooperatives" className="hover:text-blue-200">ทะเบียนสหกรณ์</Link>
                 <Link href="/admin/users" className="hover:text-blue-200">จัดการผู้ใช้</Link>
+                <Link href="/admin/cadsoft" className="hover:text-blue-200">Version cadsoft</Link>
               </>
             )}
           </nav>
