@@ -8,6 +8,17 @@ export async function fetchVisit(supabase: SupabaseClient, id: number) {
     .select("*, cooperatives(name, office, provinces(name))")
     .eq("id", id)
     .maybeSingle<VisitDetail>();
+  if (!data) return null;
+  const ids = data.staff_ids ?? [];
+  if (ids.length) {
+    const { data: staff } = await supabase.from("profiles").select("id, full_name, position").in("id", ids);
+    data.providers = ids
+      .map((sid) => staff?.find((p) => p.id === sid))
+      .filter((p): p is { id: string; full_name: string; position: string | null } => !!p)
+      .map((p) => ({ name: p.full_name, position: p.position ?? "" }));
+  } else if (data.provider_name) {
+    data.providers = [{ name: data.provider_name, position: data.provider_position ?? "" }];
+  }
   return data;
 }
 

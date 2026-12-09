@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type Person = { id: string; full_name: string; active: boolean };
+export type Person = { id: string; full_name: string; active: boolean; position?: string | null };
 
 export async function fetchPeople(supabase: SupabaseClient) {
-  const { data } = await supabase.from("profiles").select("id, full_name, active").order("full_name");
+  const { data } = await supabase.from("profiles").select("id, full_name, active, position").order("full_name");
   return (data ?? []) as Person[];
 }
 

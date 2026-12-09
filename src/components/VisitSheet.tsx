@@ -3,6 +3,7 @@ import { DOC_SYSTEMS, SMART_ROWS, VISIT_DOCS, VISIT_SYSTEMS, type Visit } from "
 
 export type VisitDetail = Visit & {
   cooperatives: { name: string; office: string | null; provinces: { name: string } | null } | null;
+  providers?: { name: string; position: string }[];
 };
 
 const cell = "border border-black px-1.5 py-0.5";
@@ -154,15 +155,19 @@ export default function VisitSheet({ v }: { v: VisitDetail }) {
               </td>
             </tr>
             <tr>
-              <td className={`${cell} py-3`}>
+              <td className={`${cell} py-3 align-top`}>
                 <div className="pr-8 text-right font-bold">ผู้รับบริการ</div>
                 <div className="mt-1">(<Fill className="min-w-60 text-center">{v.receiver_name}</Fill>)</div>
                 <div>ตำแหน่ง<Fill className="min-w-52">{v.receiver_position}</Fill></div>
               </td>
               <td className={`${cell} py-3`}>
                 <div className="pr-8 text-right font-bold">ผู้ให้บริการ</div>
-                <div className="mt-1">(<Fill className="min-w-60 text-center">{v.provider_name}</Fill>)</div>
-                <div>ตำแหน่ง<Fill className="min-w-52">{v.provider_position}</Fill></div>
+                {(v.providers?.length ? v.providers : [{ name: "", position: "" }]).map((p, i) => (
+                  <div key={i} className={i ? "mt-4" : ""}>
+                    <div className="mt-1">(<Fill className="min-w-60 text-center">{p.name}</Fill>)</div>
+                    <div>ตำแหน่ง<Fill className="min-w-52">{p.position}</Fill></div>
+                  </div>
+                ))}
               </td>
             </tr>
             <tr>

@@ -75,14 +75,25 @@ export async function saveVisit(_prev: VisitFormState, fd: FormData): Promise<Vi
     observation: text(fd, "observation"),
     receiver_name: text(fd, "receiver_name"),
     receiver_position: text(fd, "receiver_position"),
-    provider_name: text(fd, "provider_name"),
-    provider_position: text(fd, "provider_position"),
+    staff_ids: [...new Set(fd.getAll("staff_ids").map(String))],
+    provider_name: null as string | null,
+    provider_position: null as string | null,
   };
 
   const missing: string[] = [];
   if (!record.visit_date) missing.push("วันที่เข้าตรวจเยี่ยม");
   if (!record.cooperative_id) missing.push("สหกรณ์");
+  if (record.staff_ids.length === 0) missing.push("ผู้ให้บริการ");
   if (missing.length) return { error: "กรุณากรอก: " + missing.join(", ") };
+
+  // เก็บชื่อ/ตำแหน่งผู้ให้บริการไว้ด้วย (ใช้แสดงในรายการ)
+  const { data: staff } = await supabase.from("profiles").select("id, full_name, position").in("id", record.staff_ids);
+  const ordered = record.staff_ids.map((sid) => staff?.find((p) => p.id === sid)).filter(Boolean) as {
+    full_name: string;
+    position: string | null;
+  }[];
+  record.provider_name = ordered.map((p) => p.full_name).join(", ") || null;
+  record.provider_position = ordered.map((p) => p.position ?? "").join(", ") || null;
 
   let visitId = id ? Number(id) : null;
   if (visitId) {
@@ -92,7 +103,7 @@ export async function saveVisit(_prev: VisitFormState, fd: FormData): Promise<Vi
   } else {
     const { data, error } = await supabase
       .from("site_visits")
-      .insert({ ...record, created_by: profile.id, staff_ids: [profile.id] })
+      .insert({ ...record, created_by: profile.id })
       .select("id")
       .single();
     if (error) {

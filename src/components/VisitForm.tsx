@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { loadCoopPrograms, saveVisit } from "@/app/(app)/visits/actions";
 import type { CoopOption } from "@/components/TicketForm";
+import type { Person } from "@/lib/people";
 import {
   COOP_STATUSES,
   DOC_SYSTEMS,
@@ -41,13 +42,16 @@ export default function VisitForm({
   visit,
   coops,
   cadsoft,
-  defaultProvider,
+  people,
+  currentUserId,
 }: {
   visit?: Visit;
   coops: CoopOption[];
   cadsoft: CadsoftRow[];
-  defaultProvider: { name: string; position: string };
+  people: Person[];
+  currentUserId: string;
 }) {
+  const initialStaff = visit?.staff_ids?.length ? visit.staff_ids : visit ? [visit.created_by] : [currentUserId];
   const [state, action, pending] = useActionState(saveVisit, null);
   const today = new Date().toISOString().slice(0, 10);
 
@@ -354,15 +358,21 @@ export default function VisitForm({
               <input className="input" id="receiver_position" name="receiver_position" defaultValue={visit?.receiver_position ?? ""} />
             </div>
           </div>
-          <div className="space-y-3">
-            <div>
-              <label className="label" htmlFor="provider_name">ผู้ให้บริการ</label>
-              <input className="input" id="provider_name" name="provider_name" defaultValue={visit?.provider_name ?? defaultProvider.name} />
+          <div>
+            <span className="label">ผู้ให้บริการ * (เลือกได้หลายคน)</span>
+            <div className="space-y-2">
+              {people
+                .filter((p) => p.active || initialStaff.includes(p.id))
+                .map((p) => (
+                  <label key={p.id} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="staff_ids" value={p.id} defaultChecked={initialStaff.includes(p.id)} className="h-4 w-4" />
+                    {p.full_name}
+                    {p.position && <span className="text-xs text-slate-500">({p.position})</span>}
+                    {p.id === currentUserId && <span className="text-xs text-slate-400">ฉัน</span>}
+                  </label>
+                ))}
             </div>
-            <div>
-              <label className="label" htmlFor="provider_position">ตำแหน่ง</label>
-              <input className="input" id="provider_position" name="provider_position" defaultValue={visit?.provider_position ?? defaultProvider.position} />
-            </div>
+            <p className="mt-2 text-xs text-slate-500">ตำแหน่งดึงจากข้อมูลผู้ใช้ แก้ได้ที่หน้า &quot;ข้อมูลของฉัน&quot;</p>
           </div>
         </div>
       </Section>
