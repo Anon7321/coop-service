@@ -1,5 +1,6 @@
 import { ORG_LINES } from "@/components/Brand";
 import { requireProfile } from "@/lib/auth";
+import { fetchPeople } from "@/lib/people";
 import { thaiDate } from "@/lib/constants";
 import { describeVisitFilters, fetchVisitRows, summarizeVisits } from "@/lib/visitReport";
 import { COOP_STATUSES } from "@/lib/visits";
@@ -36,7 +37,7 @@ function CountTable({ title, list }: { title: string; list: [string, number][] }
 export default async function VisitsReportPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { supabase, profile } = await requireProfile();
-  const rows = await fetchVisitRows(supabase, sp);
+  const [rows, people] = await Promise.all([fetchVisitRows(supabase, sp), fetchPeople(supabase)]);
   const s = summarizeVisits(rows);
 
   return (
@@ -50,7 +51,7 @@ export default async function VisitsReportPage({ searchParams }: { searchParams:
         <div className="text-center">
           <h1 className="text-[16px] font-bold">รายงานสรุปผลการตรวจเยี่ยมสหกรณ์ที่ใช้โปรแกรมระบบบัญชีสหกรณ์</h1>
           <div>{ORG_LINES.service} {ORG_LINES.dept} {ORG_LINES.office}</div>
-          <div>เงื่อนไข: {describeVisitFilters(sp)}</div>
+          <div>เงื่อนไข: {describeVisitFilters(sp, people)}</div>
           <div className="text-[11px] text-slate-600">
             ข้อมูล ณ วันที่ {thaiDate(new Date().toISOString(), "long")} · พิมพ์โดย {profile.full_name}
           </div>

@@ -10,12 +10,13 @@ export type VisitReportRow = Visit & {
 /** ใส่ตัวกรองของหน้า "บันทึกผลการตรวจเยี่ยม" (ฟังก์ชันนี้ต้องไม่ async: await builder จะสั่ง query ทันที) */
 export function applyVisitFilters<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  Q extends { gte: any; lte: any; ilike: any },
+  Q extends { gte: any; lte: any; ilike: any; contains: any },
 >(query: Q, sp: VisitFilters): Q {
   const q = (sp.q ?? "").replace(/[,()%*]/g, " ").trim();
   if (sp.from) query = query.gte("visit_date", sp.from);
   if (sp.to) query = query.lte("visit_date", sp.to);
   if (q) query = query.ilike("cooperatives.name", `%${q}%`);
+  if (sp.staff) query = query.contains("staff_ids", [sp.staff]);
   return query;
 }
 
@@ -36,11 +37,12 @@ export async function fetchVisitRows(supabase: SupabaseClient, sp: VisitFilters)
   return rows;
 }
 
-export function describeVisitFilters(sp: VisitFilters) {
+export function describeVisitFilters(sp: VisitFilters, people: { id: string; full_name: string }[] = []) {
   const parts: string[] = [];
   if (sp.from || sp.to)
     parts.push(`ช่วงวันที่ ${sp.from ? thaiDate(sp.from, "long") : "เริ่มต้น"} ถึง ${sp.to ? thaiDate(sp.to, "long") : "ปัจจุบัน"}`);
   if (sp.q) parts.push(`สหกรณ์ที่มีคำว่า "${sp.q}"`);
+  if (sp.staff) parts.push(`ผู้ให้บริการ ${people.find((p) => p.id === sp.staff)?.full_name ?? ""}`);
   return parts.length ? parts.join(" · ") : "ทุกรายการ";
 }
 

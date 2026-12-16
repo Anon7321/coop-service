@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { thaiDate } from "@/lib/constants";
 import type { VisitProgram } from "@/lib/visits";
 import { applyVisitFilters } from "@/lib/visitReport";
+import { fetchPeople } from "@/lib/people";
 
 const PAGE_SIZE = 50;
 
@@ -19,6 +20,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { supabase } = await requireProfile();
   const page = Math.max(1, Number(sp.page) || 1);
+  const people = await fetchPeople(supabase);
 
   let query = supabase
     .from("site_visits")
@@ -52,7 +54,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      <form className="card grid gap-3 sm:grid-cols-4" method="get">
+      <form className="card grid gap-3 sm:grid-cols-5" method="get">
         <div className="sm:col-span-2">
           <label className="label">ชื่อสหกรณ์</label>
           <input className="input" name="q" defaultValue={sp.q ?? ""} placeholder="พิมพ์บางส่วนของชื่อ" />
@@ -65,7 +67,16 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
           <label className="label">ถึงวันที่</label>
           <input className="input" type="date" name="to" defaultValue={sp.to ?? ""} />
         </div>
-        <div className="flex gap-2 sm:col-span-4">
+        <div>
+          <label className="label">ผู้ให้บริการ</label>
+          <select className="input" name="staff" defaultValue={sp.staff ?? ""}>
+            <option value="">ทั้งหมด</option>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>{p.full_name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex gap-2 sm:col-span-5">
           <button className="btn-primary">ค้นหา</button>
           <Link href="/visits" className="btn-secondary">ล้างตัวกรอง</Link>
           <span className="ml-auto self-center text-sm text-slate-500">พบ {count ?? 0} รายการ</span>

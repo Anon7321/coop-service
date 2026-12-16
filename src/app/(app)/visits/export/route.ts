@@ -1,6 +1,7 @@
 import writeXlsxFile, { type Row } from "write-excel-file/node";
 import { ORG_LINES } from "@/components/Brand";
 import { requireProfile } from "@/lib/auth";
+import { fetchPeople } from "@/lib/people";
 import { thaiDate } from "@/lib/constants";
 import { describeVisitFilters, fetchVisitRows, summarizeVisits, visitColumns } from "@/lib/visitReport";
 import { COOP_STATUSES } from "@/lib/visits";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const { supabase } = await requireProfile();
   const sp = Object.fromEntries(new URL(request.url).searchParams);
-  const rows = await fetchVisitRows(supabase, sp);
+  const [rows, people] = await Promise.all([fetchVisitRows(supabase, sp), fetchPeople(supabase)]);
   const cols = visitColumns();
   const s = summarizeVisits(rows);
 
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
   const summary: Row[] = [
     [{ value: "รายงานสรุปผลการตรวจเยี่ยมสหกรณ์ที่ใช้โปรแกรมระบบบัญชีสหกรณ์", fontWeight: "bold" as const, fontSize: 14 }],
     [`${ORG_LINES.service} ${ORG_LINES.office}`],
-    [`เงื่อนไข: ${describeVisitFilters(sp)}`],
+    [`เงื่อนไข: ${describeVisitFilters(sp, people)}`],
     [`ข้อมูล ณ วันที่ ${thaiDate(new Date().toISOString(), "long")}`],
     [],
     [{ value: "จำนวนครั้งที่ตรวจเยี่ยม", fontWeight: "bold" as const }, s.total],
