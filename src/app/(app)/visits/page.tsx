@@ -92,7 +92,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
           </thead>
           <tbody>
             {data?.map((v) => {
-              const used = (v.programs ?? []).filter((p) => p.coop_version);
+              const used = (v.programs ?? []).filter((p) => p.cad_version);
               const outdated = used.filter((p) => p.coop_status === "ต้องปรับปรุงเวอร์ชัน").length;
               return (
                 <tr key={v.id} className="border-t border-slate-100 hover:bg-blue-50">
