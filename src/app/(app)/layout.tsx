@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { profile } = await requireProfile();
   return (
     <div className="min-h-screen">
-      <header className="no-print bg-gradient-to-r from-[#14285a] to-blue-700 text-white shadow">
+      <header className="no-print sticky top-0 z-40 bg-gradient-to-r from-[#14285a] to-blue-700 text-white shadow">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/dashboard" className="leading-tight transition active:scale-[0.98]" title="หน้าแรก: สรุปผลงานรายบุคคล">
             <span className="block font-semibold">ระบบให้บริการกลุ่มเทคโนโลยีสารสนเทศ</span>

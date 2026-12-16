@@ -4,6 +4,10 @@
   --font-sans: var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
 }
 
+html {
+  scroll-padding-top: 7rem; /* กันเมนูด้านบนที่ติดค้างบังเนื้อหาเวลาเลื่อนไปยังช่องที่ผิด */
+}
+
 body {
   font-family: var(--font-sans);
 }
