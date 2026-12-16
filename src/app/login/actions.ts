@@ -9,7 +9,7 @@ export async function login(_prev: string | null, formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
-  redirect("/tickets");
+  redirect("/dashboard");
 }
 
 export async function logout() {

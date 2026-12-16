@@ -9,11 +9,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen">
       <header className="no-print bg-gradient-to-r from-[#14285a] to-blue-700 text-white shadow">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/" className="leading-tight">
+          <Link href="/dashboard" className="leading-tight" title="หน้าแรก: สรุปผลงานรายบุคคล">
             <span className="block font-semibold">ระบบให้บริการกลุ่มเทคโนโลยีสารสนเทศ</span>
             <span className="block text-xs text-blue-100">สำนักงานตรวจบัญชีสหกรณ์ที่ 3</span>
           </Link>
           <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <Link href="/dashboard" className="hover:text-blue-200">สรุปผลงาน</Link>
             <Link href="/tickets" className="hover:text-blue-200">ใบงานทั้งหมด</Link>
             <Link href="/tickets/new" className="hover:text-blue-200">บันทึกใบงานใหม่</Link>
             <Link href="/visits" className="hover:text-blue-200">ตรวจเยี่ยม</Link>
